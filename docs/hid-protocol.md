@@ -172,8 +172,11 @@ commit `8991541`):
   - `MSI_Event` arrives without any MSI user process.
 - No USB re-enumeration during either test.
 - Quit from the tray menu ends the process.
-- The toast showed its sender as "Windows PowerShell"; fixed by registering
-  an AppUserModelID (see `crates/core/src/settings.rs`).
+- The toast showed its sender as "Windows PowerShell". v0.2.0 tried a custom
+  AppUserModelID (per-user registry only). On the Claw, Windows then **dropped
+  every toast**, because an unpackaged app also needs a Start-menu shortcut
+  carrying the id, and creating one needs `unsafe` COM. So v0.2.1 reverts to
+  the default sender: the toasts show again, labelled "Windows PowerShell".
 - Not tested: the toast during a full-screen game.
 
 ## Packet format
