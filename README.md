@@ -60,14 +60,14 @@ pre-releases. The `.exe` files are not code-signed yet, so Windows SmartScreen
 may warn on first run. Each build carries a GitHub build attestation:
 
 ```powershell
-gh attestation verify claw-control-v0.1.0-windows-x64.zip --repo Armengedon/claw-control
+gh attestation verify claw-control-vX.Y.Z-windows-x64.zip --repo Armengedon/claw-control
 ```
 
 To cut a release: bump `version` in the root `Cargo.toml` through a PR, then
 after it is merged tag `main` and push the tag:
 
 ```powershell
-git tag -a v0.1.0 -m "Claw Control v0.1.0"; git push origin v0.1.0
+git tag -a vX.Y.Z -m "Claw Control vX.Y.Z"; git push origin vX.Y.Z
 ```
 
 `release.yml` runs the full CI, checks that the tag is on `main` and matches
