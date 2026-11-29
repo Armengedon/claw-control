@@ -97,7 +97,8 @@ and `cargo deny` on Linux (job `deny`).
 | 4 | Update notices (MSI support API) | Desktop PC | Pending |
 | 5 | Remove MSI Center M from startup | Claw | Pending |
 
-Update this table when each step is closed.
+Update this table when each step is closed, and the "Status" table in
+`README.md` with it.
 
 ## Reference data
 
