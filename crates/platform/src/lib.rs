@@ -11,9 +11,11 @@
 use std::fmt;
 use std::time::Duration;
 
+use claw_core::ControllerMode;
 use claw_core::channel::{ConfigChannel, ReadModeError, read_mode};
 use claw_core::device::{HidCollectionInfo, is_config_collection};
 use claw_core::protocol::{ModeReport, PACKET_LEN};
+use claw_core::switch::{Confirmation, SwitchError, SwitchOutcome, confirm_mode, send_switch};
 use hidapi::{HidApi, HidDevice, HidError};
 
 /// Why the configuration channel could not be used.
@@ -140,6 +142,38 @@ fn timeout_ms(timeout: Duration) -> i32 {
 pub fn read_controller_mode() -> Result<ModeReport, ReadModeError<ChannelError>> {
     let mut channel = HidConfigChannel::open().map_err(ReadModeError::Channel)?;
     read_mode(&mut channel)
+}
+
+/// Result of [`switch_controller_mode`]: what was done, and, if SWITCH_MODE
+/// was sent, every confirmation read that followed.
+#[derive(Debug)]
+pub struct SwitchReport {
+    pub outcome: SwitchOutcome,
+    pub confirmation: Option<Confirmation<ReadModeError<ChannelError>>>,
+}
+
+/// Switches the controller to `target` (gamepad ↔ Desktop only) and confirms.
+///
+/// The channel is closed right after SWITCH_MODE is sent, because the
+/// controller may drop off USB. Each confirmation read opens it again, so a
+/// re-enumerated controller is simply found again.
+pub fn switch_controller_mode(
+    target: ControllerMode,
+) -> Result<SwitchReport, SwitchError<ChannelError>> {
+    let outcome = {
+        let mut channel =
+            HidConfigChannel::open().map_err(|e| SwitchError::Read(ReadModeError::Channel(e)))?;
+        send_switch(&mut channel, target)?
+        // `channel` is dropped (closed) here, at the end of this block.
+    };
+    let confirmation = match outcome {
+        SwitchOutcome::AlreadyInMode(_) => None,
+        SwitchOutcome::Sent { .. } => Some(confirm_mode(target, read_controller_mode)),
+    };
+    Ok(SwitchReport {
+        outcome,
+        confirmation,
+    })
 }
 
 #[cfg(test)]
