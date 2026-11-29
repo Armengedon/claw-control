@@ -4,6 +4,7 @@
 //! (as pure bytes → bytes functions), the mode logic and the MSI support API
 //! parser. Nothing in this crate touches Windows or does I/O.
 
+pub mod buttons;
 pub mod channel;
 pub mod device;
 pub mod mode;
