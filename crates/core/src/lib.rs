@@ -5,6 +5,7 @@
 //! parser. Nothing in this crate touches Windows or does I/O.
 
 pub mod channel;
+pub mod device;
 pub mod mode;
 pub mod protocol;
 
