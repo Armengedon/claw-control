@@ -31,3 +31,7 @@ GitHub Actions compila `claw-control.exe` en cada push a `main`.
 
 El protocolo del mando se ha estudiado en proyectos abiertos; ver
 [docs/protocolo-hid.md](docs/protocolo-hid.md).
+
+## Licencia
+
+[MIT](LICENSE).

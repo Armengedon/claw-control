@@ -4,6 +4,7 @@ description = "Claw Control: bandeja, aviso en pantalla y ajustes."
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 
 [dependencies]
 claw-core = { path = "../core" }
