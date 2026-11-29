@@ -54,6 +54,11 @@ cargo deny check
 CI (`.github/workflows/ci.yml`) runs the first three on Windows (job `build`)
 and `cargo deny` on Linux (job `deny`).
 
+Releases (`.github/workflows/release.yml`): a `vX.Y.Z` tag on `main` that
+matches the root `Cargo.toml` version runs the full CI, then publishes a zip
+(both `.exe` files), `SHA256SUMS.txt` and a build attestation. The user pushes
+release tags, not Claude.
+
 ## Workflow: always through a PR
 
 - `main` is protected: no direct pushes. Every change goes on its own branch
