@@ -295,10 +295,33 @@ The MSI and Quick Settings buttons are not read over HID. According to HC
 Claw Control only **subscribes** to these events; it sends nothing to the EC or
 the controller. HC restarts the `ACPI\PNP0C14` device if the class is missing
 (L837). Claw Control does **not** do that: it is a system change, and it would
-need the user's decision. Not yet measured on our Claw: whether the event fires
-here, with which values, and whether MSI Center M must be running
-(`claw-probe buttons`, phase 3b). Decoding the codes will go in `crates/core`
-with tests once the measurement is in.
+need the user's decision.
+
+**Measured on our Claw, 2026-11-29** (`claw-probe buttons`, CI run
+[46310661506](https://github.com/Armengedon/claw-control/actions/runs/46310661506),
+commit `36dcf38`, listen only):
+
+| Press | `MSIEvt` | Low byte |
+|---|---|---|
+| MSI button, short | `0x00220029` | `0x29` (41), as HC says |
+| MSI button, long (~2 s) | `0x00220029`, **one** event | the same as short: cannot be told apart |
+| Quick Settings | `0x00220058` | `0x58` (88), as HC says |
+
+- One event per press. Each one has `InstanceName` `ACPI\PNP0C14\0_0`,
+  `Active` true, and a `TIME_CREATED` timestamp. The high word `0x0022` was the
+  same in every event; we ignore it, as HC does.
+- The events arrive both with MSI Center M open and with its window closed.
+  Its background processes (`MSI_Center_M_Launcher`, `_Server` and others)
+  kept running, and **reopened the MSI Center M window when the button was
+  pressed**. So while MSI Center M is installed and running, one press is seen
+  by both programs.
+- Not yet known: whether the event fires with no MSI process running at all.
+  That can only be checked in phase 5, after MSI Center M is removed from
+  startup and the Claw is rebooted, and only with the user's decision.
+
+Decoding (`crates/core`, `buttons`): the low byte of `MSIEvt`, where `0x29`
+means the MSI button and `0x58` means Quick Settings, and anything else is
+ignored.
 
 ## Sources
 
