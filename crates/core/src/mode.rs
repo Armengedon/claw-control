@@ -4,8 +4,8 @@ use std::fmt;
 
 /// Mode the controller can be in.
 ///
-/// The bytes for each mode in the HID protocol will be added once they are
-/// documented in `docs/hid-protocol.md` (phase 1).
+/// The bytes for each mode on the wire live in `crate::protocol`, backed by
+/// `docs/hid-protocol.md`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ControllerMode {
     /// Standard Xbox 360 controller (what almost every game and Moonlight expect).

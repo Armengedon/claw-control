@@ -104,7 +104,9 @@ Host → controller: **HID output report**, zero-padded to 64 bytes.
 Controller → host: **HID input report**, 64 bytes, same shape with report ID
 `0x10` in byte 0 (bytes 1–3 = `00 00 3C`, byte 4 = reply command, then data).
 Linux ignores any packet that is not 64 bytes, or whose byte 0 is not `0x10`, or
-whose byte 3 is not `0x3C`. We do the same.
+whose byte 3 is not `0x3C`. We are slightly stricter: we also require bytes 1–2
+to be `00`, as the reply format above says. If a real reply ever fails only that
+check, the read fails (safe) and this rule is revisited.
 
 ## Commands
 

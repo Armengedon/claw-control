@@ -5,6 +5,8 @@
 //! format" and "Commands"). Only the commands in "Used by Claw Control" may be
 //! built here, and SWITCH_MODE is still blocked by the "Send policy".
 
+use std::fmt;
+
 use crate::ControllerMode;
 
 /// Every configuration packet, in both directions, is exactly this long
@@ -50,6 +52,20 @@ pub enum ReplyError {
     /// A mode reply with a mode byte we do not know.
     UnknownMode(u8),
 }
+
+impl fmt::Display for ReplyError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::WrongLength(n) => write!(f, "reply is {n} bytes, expected {PACKET_LEN}"),
+            Self::NotConfigReply => f.write_str("not a configuration reply"),
+            Self::OtherCommand(c) => write!(f, "reply to command {c:#04x}, not to the mode read"),
+            Self::UnknownMode(m) => write!(f, "unknown mode byte {m:#04x}"),
+        }
+    }
+}
+
+/// Lets callers pass a `ReplyError` up with `?` into a general error type.
+impl std::error::Error for ReplyError {}
 
 /// The full READ_GAMEPAD_MODE packet: `0F 00 00 3C 26` followed by zeros.
 pub fn read_gamepad_mode_request() -> [u8; PACKET_LEN] {
@@ -146,6 +162,32 @@ mod tests {
         assert_eq!(
             parse_gamepad_mode_reply(&[]),
             Err(ReplyError::WrongLength(0))
+        );
+        let mut too_long = p.to_vec();
+        too_long.push(0);
+        assert_eq!(
+            parse_gamepad_mode_reply(&too_long),
+            Err(ReplyError::WrongLength(65))
+        );
+    }
+
+    #[test]
+    fn errors_have_readable_messages() {
+        assert_eq!(
+            ReplyError::WrongLength(63).to_string(),
+            "reply is 63 bytes, expected 64"
+        );
+        assert_eq!(
+            ReplyError::NotConfigReply.to_string(),
+            "not a configuration reply"
+        );
+        assert_eq!(
+            ReplyError::OtherCommand(0x06).to_string(),
+            "reply to command 0x06, not to the mode read"
+        );
+        assert_eq!(
+            ReplyError::UnknownMode(0x03).to_string(),
+            "unknown mode byte 0x03"
         );
     }
 
