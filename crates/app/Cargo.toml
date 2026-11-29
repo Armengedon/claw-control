@@ -1,0 +1,13 @@
+[package]
+name = "claw-control"
+description = "Claw Control: bandeja, aviso en pantalla y ajustes."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+claw-core = { path = "../core" }
+# claw-platform se añade cuando la app use el HID real (fase 2).
+
+[lints]
+workspace = true

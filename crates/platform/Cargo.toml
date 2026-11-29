@@ -1,0 +1,12 @@
+[package]
+name = "claw-platform"
+description = "Adaptadores de Windows para Claw Control: HID, botón MSI, reconexión USB, arranque."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+# claw-core se añade cuando haya adaptadores que lo usen (fase 2).
+
+[lints]
+workspace = true

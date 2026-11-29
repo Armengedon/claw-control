@@ -1,0 +1,11 @@
+[package]
+name = "claw-core"
+description = "Lógica pura de Claw Control: protocolo HID, modos del mando y avisos. Sin Windows ni E/S."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true
