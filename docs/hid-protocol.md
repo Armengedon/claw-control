@@ -122,9 +122,8 @@ What this confirms:
 - No USB re-enumeration from the reads or from the switches between runs (long
   press on Start): `LastArrivalDate` stayed the same.
 
-Not confirmed: the user was asked whether the controller behaved differently
-(sound, lights, mode) and did not answer. Only the reported modes matching what
-the user set, and the unchanged `LastArrivalDate`, are verified.
+- The controller did nothing unexpected during the runs: no disconnect sound,
+  no light change, no mode change (confirmed by the user afterwards).
 
 ## Packet format
 
