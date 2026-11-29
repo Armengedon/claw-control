@@ -43,6 +43,15 @@ cargo test --workspace
 
 El CI (`.github/workflows/ci.yml`) ejecuta lo mismo en Windows.
 
+## Flujo de trabajo: siempre con PR
+
+- `main` está protegida: nada de push directo. Cada cambio va en su rama
+  (`feat/…`, `fix/…`, `chore/…`, `docs/…`) desde `main` actualizada.
+- Antes de abrir el PR: skill `check` en verde.
+- Un PR por cambio, pequeño. Título y descripción en español: qué y por qué.
+- Se fusiona solo con el CI en verde, y **lo fusiona el usuario**, no Claude.
+- Tras fusionar: volver a `main`, `git pull` y borrar la rama local.
+
 ## Sobre el usuario
 
 - Programador con experiencia, pero **nuevo en Rust**. Explicar los conceptos
