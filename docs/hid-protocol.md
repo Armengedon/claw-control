@@ -31,8 +31,10 @@ The sources list one USB product ID per mode (Linux, HC, hhd):
   Start. It also changed once with no probe and no known switch, most likely
   sleep/resume. The one switch that did change it was made in MSI Center M,
   which sends its command from the PC, the closest stand-in for our own
-  SWITCH_MODE. So **expect our SWITCH_MODE to drop the controller off USB**,
-  and check it in phase 3. `crates/platform` must work either way.
+  SWITCH_MODE. Phase 3 then showed that **our SWITCH_MODE does not drop the
+  controller off USB** on this firmware, in either direction (see "Hardware
+  results"). That contradicts the Linux patch comment. `crates/platform` still
+  must work either way.
 - The PnP entries are identical in both modes (10 entries, same instance IDs).
   Desktop mode adds and removes no interfaces. It only changes which collections
   send input.
@@ -130,6 +132,28 @@ What this confirms:
 - The controller did nothing unexpected during the runs: no disconnect sound,
   no light change, no mode change (confirmed by the user afterwards).
 
+**Phase 3 mode switch, 2026-11-29: PASS in both directions.** This was
+`claw-probe switch` from CI run
+[46306895410](https://github.com/Armengedon/claw-control/actions/runs/46306895410)
+(commit `0397e17`), one switch per test, each OK'd by the user:
+
+| Test | Before (read) | Sent | First confirmation read | Result | After (read-only run) |
+|---|---|---|---|---|---|
+| 1 | Desktop, M-key `0x00` | `0F 00 00 3C 24 01 00` + zeros | +213 ms: Gamepad, `0x00` | CONFIRMED, exit 0 | Gamepad, 3 of 3 |
+| 2 | Gamepad, M-key `0x00` | `0F 00 00 3C 24 04 00` + zeros | +213 ms: Desktop, `0x00` | CONFIRMED, exit 0 | Desktop, 3 of 3 |
+
+What this confirms:
+
+- SWITCH_MODE works as verified. Bytes 5–6 reach the controller, since the
+  mode changes as asked and the M-key byte read back is unchanged.
+- The user checked by hand that the sticks then acted as a gamepad and as a
+  mouse respectively. The switch felt instant, and there was no disconnect
+  sound.
+- **No USB re-enumeration** in either direction: `LastArrivalDate` stayed at
+  the same value before and after both switches.
+- No error reads during confirmation: the first read, after the 200 ms pause,
+  already reports the new mode.
+
 ## Packet format
 
 All configuration traffic is 64-byte packets on the vendor channel.
@@ -190,10 +214,12 @@ not one we use is not skipped: the read fails at once.
   format", or when the mode byte is not `0x01` or `0x04`. There is no
   default M-key value: any default would be one the sources disagree on.
 - The sources say the controller drops off USB and comes back. On our Claw it
-  keeps `PID_1901`, and the reconnect is not always seen (see "Device"). A
-  plain ACK may or may not arrive first, so Linux does not wait for one. The
-  only reply it handles is a short "orphan" ACK, with a 25 ms grace period
-  before the next command. **(to confirm on the Claw, phase 3)**
+  stays connected and keeps `PID_1901` (phase 3). A plain ACK may or may not
+  arrive first, so Linux does not wait for one. The only reply it handles is a
+  short "orphan" ACK, with a 25 ms grace period before the next command. We
+  wait 200 ms instead and drain the queue before each read, so a stray ACK is
+  never read as a reply. On our Claw the first read, at about +213 ms, already
+  reports the new mode.
 - No RESET is needed after the switch: Linux, HC and hhd send SWITCH_MODE
   alone.
 - **How Claw Control sends it**: read the mode first. If the controller is

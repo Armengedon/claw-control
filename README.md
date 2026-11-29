@@ -24,7 +24,7 @@ Early development: there is no usable release yet.
 |---|---|---|
 | 1 | Tooling, repo, HID protocol study | Done |
 | 2 | Read the current controller mode | Done |
-| 3 | Change the mode, then the lights | Planned |
+| 3 | Change the mode, then the lights | In progress (mode switch works) |
 | 4 | Update notices (MSI support API) | Planned |
 | 5 | Remove MSI Center M from startup | Planned |
 
