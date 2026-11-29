@@ -5,6 +5,9 @@
 //! - `claw-probe switch gamepad` / `claw-probe switch desktop`: phase 3.
 //!   Switches once (SWITCH_MODE) and prints every confirmation read.
 //!
+//! - `claw-probe buttons`: listens for MSI WMI events (MSI button) and prints
+//!   them; sends nothing to the controller.
+//!
 //! Only READ_GAMEPAD_MODE and SWITCH_MODE can be sent (`docs/hid-protocol.md`,
 //! "Send policy"). Double-clicking it runs the read-only test.
 
@@ -27,8 +30,9 @@ fn main() -> ExitCode {
         [] => read_test(),
         ["switch", "gamepad"] => switch_test(ControllerMode::XInput),
         ["switch", "desktop"] => switch_test(ControllerMode::Desktop),
+        ["buttons"] => buttons_test(),
         _ => {
-            println!("usage: claw-probe [switch gamepad|switch desktop]");
+            println!("usage: claw-probe [switch gamepad|switch desktop|buttons]");
             false
         }
     };
@@ -127,6 +131,51 @@ fn switch_test(target: ControllerMode) -> bool {
         }
         Verdict::NotConfirmed => {
             println!("NOT CONFIRMED within {} s.", CONFIRM_TIMEOUT.as_secs());
+            false
+        }
+    }
+}
+
+/// How many events to print before stopping.
+const BUTTON_EVENTS: usize = 10;
+
+fn buttons_test() -> bool {
+    use std::ops::ControlFlow;
+
+    println!(
+        "claw-probe {} (buttons: listening only, nothing is sent)",
+        env!("CARGO_PKG_VERSION")
+    );
+    println!(
+        "Press each button (MSI, Quick Settings, ...) once, slowly, and note which \
+         you pressed. Stops after {BUTTON_EVENTS} events; Ctrl+C to quit early."
+    );
+    let start = std::time::Instant::now();
+    let mut seen = 0;
+    let result = claw_platform::buttons::watch_msi_events(|event| {
+        seen += 1;
+        let ms = start.elapsed().as_millis();
+        match event {
+            Ok(props) => {
+                let mut props: Vec<_> = props.into_iter().collect();
+                props.sort_by(|a, b| a.0.cmp(&b.0));
+                println!("event {seen} at +{ms} ms:");
+                for (name, value) in props {
+                    println!("    {name} = {value:?}");
+                }
+            }
+            Err(e) => println!("event {seen} at +{ms} ms: ERROR {e}"),
+        }
+        if seen >= BUTTON_EVENTS {
+            ControlFlow::Break(())
+        } else {
+            ControlFlow::Continue(())
+        }
+    });
+    match result {
+        Ok(()) => true,
+        Err(e) => {
+            println!("FAILED to listen for MSI_Event: {e}");
             false
         }
     }

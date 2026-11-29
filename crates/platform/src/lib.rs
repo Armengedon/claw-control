@@ -10,6 +10,8 @@
 //! opens the channel, uses it and drops it, so a controller that disappeared and
 //! came back (or never left) is simply found again on the next read.
 
+pub mod buttons;
+
 use std::fmt;
 use std::time::Duration;
 

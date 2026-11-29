@@ -11,6 +11,9 @@ claw-core = { path = "../core" }
 # Native Windows backend (pure Rust over windows-sys, no C toolchain);
 # the default features are Linux/illumos backends we do not need.
 hidapi = { version = "2.6.7", default-features = false, features = ["windows-native"] }
+# WMI events: how the MSI button reaches Windows (MSI_Event in root\WMI).
+wmi = { version = "0.18.4", default-features = false }
 
 [lints]
 workspace = true
+
