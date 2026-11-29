@@ -4,6 +4,7 @@ description = "Adaptadores de Windows para Claw Control: HID, botón MSI, recone
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 
 [dependencies]
 # claw-core se añade cuando haya adaptadores que lo usen (fase 2).
