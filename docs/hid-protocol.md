@@ -9,22 +9,35 @@ the hardware in that phase.
 
 ## Device
 
-The USB product ID changes with the controller mode (source: Linux, HC, hhd):
+The sources list one USB product ID per mode (Linux, HC, hhd):
 
-| PID | Mode | Notes |
+| PID | Mode in the sources | Seen on our Claw |
 |---|---|---|
-| `0x1901` | XInput | Default mode |
-| `0x1902` | DInput | |
-| `0x1903` | Desktop | Linux calls it `DESKTOP`, HC calls it `TESTING` **(to confirm on the Claw, phase 2)** |
-| `0x1904` | BIOS | Linux only; never switched to by us |
+| `0x1901` | XInput | Yes, in XInput **and** Desktop mode |
+| `0x1902` | DInput | Not checked yet |
+| `0x1903` | Desktop (Linux) / `TESTING` (HC) | **Never**, not even as a non-present device |
+| `0x1904` | BIOS (Linux only) | Never switched to by us |
 
-All share `VID_0DB0`. Interfaces in XInput mode:
+**Measured on our Claw 8 AI+ A2VM, 2026-11-29** (controller `REV_0230`, i.e.
+`bcdDevice` `0x0230`, so the new RAM layout). These results come from
+`Get-PnpDevice` on `VID_0DB0`, switching with MSI Center M:
 
-| Interface | Role |
-|---|---|
-| `MI_00` | Xbox 360 controller (XInput) |
-| `MI_01` | Vendor-defined HID: configuration channel (mode, RGB) |
-| `MI_02` | Keyboard / mouse / consumer: the MSI button arrives here |
+- Switching XInput → Desktop re-enumerates the controller, but it comes back
+  as `PID_1901 REV_0230`, the same as before.
+- The PnP entries are identical in both modes (10 entries, same instance IDs).
+  Desktop mode adds and removes no interfaces. It only changes which collections
+  send input.
+
+So on this firmware **the PID does not tell the mode**.
+
+Interfaces of `VID_0DB0 PID_1901`, measured in both XInput and Desktop mode:
+
+| Interface | Role | HID collections (usage page : usage) |
+|---|---|---|
+| `MI_00` | Xbox 360 controller (XInput, `XnaComposite`) | none |
+| `MI_01` | Vendor-defined HID: configuration channel (mode, RGB) | `FFA0:0001` |
+| `MI_02` | Keyboard / mouse / consumer: the MSI button arrives here | `0001:0006`, `0001:0002`, `000C:0001` |
+| `IG_02` | Windows' HID shim for the XInput pad | `0001:0005` |
 
 The configuration collection is found by HID usage page / usage (source: HC):
 
@@ -36,24 +49,26 @@ The configuration collection is found by HID usage page / usage (source: HC):
 Linux identifies the same channel by its USB IN endpoint: `0x83` in XInput,
 `0x82` in DInput.
 
-**Desktop mode (`0x1903`) has no source for the config channel.** Linux
-recognizes the PID but only opens a config channel on endpoint `0x82` or `0x83`.
-HC has no usage filter for it, and hhd does not cover it either. No source gives
-the interface layout of the DInput or Desktop modes either. Until the Desktop-mode
-HID collections are listed on the Claw (read only, phase 2) and documented here,
-**Claw Control does not send anything while the controller is in Desktop mode**.
-That includes switching out of it. The user switches back with the MSI button
-or MSI Center M.
+**Desktop mode on our Claw:** the controller stays at `PID_1901`, and the
+`FFA0:0001` collection on `MI_01` is still there. That matches the HC filter for
+`0x1901`, so the config channel is the same one as in XInput mode. Whether it
+**answers** commands in Desktop mode is **(to confirm on the Claw, phase 2)**.
+Until then, nothing is sent while the controller is in Desktop mode.
+
+**DInput mode** (PID `0x1902`, usage `FFF0:0040` per HC) has not been checked on
+our Claw. Nothing is sent in DInput mode until it has been.
 
 The controller firmware version is the USB `bcdDevice` field. It decides the
 MCU RAM addresses for RGB and M-key data (old layout before `0x0166` on 1.x and
 before `0x0217` on 2.x; new layout from those versions and on 3.x and later). It
 does **not** affect the mode commands.
 
-## Reading the mode without sending anything
+## Reading the mode
 
-Because the PID changes with the mode, the current mode can be read from the
-device list alone: no HID report is sent. This is the phase 2 approach.
+The PID does not change on our Claw (see above), so the mode has to be
+**queried** with READ_GAMEPAD_MODE (`0x26`) on the `MI_01` `FFA0:0001`
+collection. This is the phase 2 approach. It is a read: it changes nothing on
+the controller, but it is the first report Claw Control sends.
 
 ## Packet format
 
@@ -81,7 +96,7 @@ whose byte 3 is not `0x3C`. We do the same.
 
 | Command | Name | Payload | Reply | Phase |
 |---|---|---|---|---|
-| `0x26` | READ_GAMEPAD_MODE | none | `0x27` | 3 |
+| `0x26` | READ_GAMEPAD_MODE | none | `0x27` | 2 |
 | `0x24` | SWITCH_MODE | `[mode, mkeys_function]` | usually none, see below | 3 |
 
 **READ_GAMEPAD_MODE (`0x26`)**. Full packet:
@@ -103,7 +118,8 @@ HC (command values only).
   reply arrives within 25 ms, or when the reply fails the checks in "Packet
   format", or when the mode byte is not `0x01`, `0x02` or `0x04`. There is no
   default M-key value: any default would be one the sources disagree on.
-- The controller drops off USB and comes back with the PID of the new mode. A
+- The controller drops off USB and comes back (on our Claw, XInput ↔ Desktop
+  keeps `PID_1901`). A
   plain ACK may or may not arrive first, so Linux does not wait for one. The
   only reply it handles is a short "orphan" ACK, with a 25 ms grace period
   before the next command. **(to confirm on the Claw, phase 3)**
