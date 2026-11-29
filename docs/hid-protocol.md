@@ -159,7 +159,7 @@ check, the read fails (safe) and this rule is revisited.
 | Command | Name | Payload | Reply | Phase |
 |---|---|---|---|---|
 | `0x26` | READ_GAMEPAD_MODE | none | `0x27` | 2 |
-| `0x24` | SWITCH_MODE | `[mode, mkeys_function]` | usually none, see below | 3 |
+| `0x24` | SWITCH_MODE | `[mode, mkeys_function]` | usually none, see below | 3 (verified, see below) |
 
 **READ_GAMEPAD_MODE (`0x26`)**. Full packet:
 `0F 00 00 3C 26` + 59 × `00`. The controller answers with an input report
@@ -196,6 +196,30 @@ not one we use is not skipped: the read fails at once.
   before the next command. **(to confirm on the Claw, phase 3)**
 - No RESET is needed after the switch: Linux, HC and hhd send SWITCH_MODE
   alone.
+- **How Claw Control sends it**: read the mode first. If the controller is
+  already in the target mode, send nothing. Otherwise send SWITCH_MODE once
+  with the M-key byte just read, close the channel, and do not wait for an
+  ACK. Then confirm by reading the mode again, every 200 ms for up to 5 s.
+  Errors (the controller is off USB) are tolerated during that time. The switch
+  is confirmed only when a read reports the target mode.
+
+**Verification (skill `verify-hid`), 2026-11-29: VERIFIED** (Linux, hhd, HC).
+Our two packets, with the M-key byte `0x00` measured in phase 2:
+
+| Byte | Ours (→ gamepad / → Desktop) | Linux `hid-msi.c` L570, L656-L678 | hhd L38, L41 | HC L482-L502 | Meaning |
+|---|---|---|---|---|---|
+| 0 | `0F` | `CLAW_OUTPUT_REPORT_ID` = `0x0f` | `0x0F` | `15` | Output report ID |
+| 1 | `00` | `0` | `0x00` | `0` | Fixed |
+| 2 | `00` | `0` | `0x00` | `0` | Fixed |
+| 3 | `3C` | `0x3c` | `0x3C` | `60` | Header tail |
+| 4 | `24` | `CLAW_COMMAND_TYPE_SWITCH_MODE` = `0x24` | `0x24` | `CommandType.SwitchMode` = `36` | SWITCH_MODE |
+| 5 | `01` / `04` | `data[0]` = mode (`XINPUT` 1, `DESKTOP` 4) | `0x01` / `0x04` | `GamepadMode.XInput` 1 / `Desktop` 4 | Target mode |
+| 6 | M-key byte read (`00`) | `data[1]` = last reported `mkeys_function` | `0x00` | `MKeysFunction.Macro` = 0 | M-key function |
+| 7–63 | `00` | zero-filled 64-byte buffer (`kzalloc`) | zero-padded to 64 | 64-byte report | Padding |
+
+No unexplained difference. Firmware check: none of the three ties SWITCH_MODE
+to firmware, a bootloader, flash, DFU or an update. Linux mentions firmware
+only to pick RAM addresses by version, and SWITCH_MODE uses no RAM address.
 
 Mode `0x03` ("MSI" mode in hhd and HC) is not exposed by Linux and is
 **not** used by us.

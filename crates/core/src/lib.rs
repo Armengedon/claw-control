@@ -8,5 +8,6 @@ pub mod channel;
 pub mod device;
 pub mod mode;
 pub mod protocol;
+pub mod switch;
 
 pub use mode::ControllerMode;
