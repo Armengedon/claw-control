@@ -1,5 +1,5 @@
-// Hook PreToolUse: bloquea `git push` a main y los push forzados.
-// Claude Code pasa el JSON de la llamada por stdin; salir con código 2 la bloquea.
+// PreToolUse hook: blocks `git push` to main and force pushes.
+// Claude Code passes the tool call JSON on stdin; exiting with code 2 blocks it.
 import { execSync } from 'node:child_process';
 
 let input = '';
@@ -12,10 +12,10 @@ try {
   command = data?.tool_input?.command ?? '';
   cwd = data?.cwd ?? cwd;
 } catch {
-  process.exit(0); // entrada inesperada: no bloquear
+  process.exit(0); // unexpected input: do not block
 }
 
-// Revisa cada `git push` del comando (puede haber varios encadenados).
+// Check every `git push` in the command (there may be several chained).
 const pushes = command.match(/\bgit\b[^;&|\n]*?\bpush\b[^;&|\n]*/g) ?? [];
 
 function currentBranch() {
@@ -30,14 +30,14 @@ for (const push of pushes) {
   const args = push.split(/\s+/);
   const force = args.some((a) => a === '-f' || a.startsWith('--force') || /^\+/.test(a) || /^-[a-z]*f/.test(a));
   if (force) {
-    console.error('Bloqueado: push forzado. Si de verdad hace falta, pídeselo al usuario y que lo haga él.');
+    console.error('Blocked: force push. If it is really needed, ask the user to do it.');
     process.exit(2);
   }
   const refspecs = args.slice(args.indexOf('push') + 1).filter((a) => !a.startsWith('-'));
   const targetsMain = refspecs.some((r) => r === 'main' || r.endsWith(':main') || r.endsWith('/main'));
-  const noRefspec = refspecs.length <= 1; // solo el remoto o nada: empuja la rama actual
+  const noRefspec = refspecs.length <= 1; // only the remote or nothing: pushes the current branch
   if (targetsMain || (noRefspec && currentBranch() === 'main')) {
-    console.error('Bloqueado: main está protegida. Trabaja en una rama y abre un PR (ver CLAUDE.md, «Flujo de trabajo»).');
+    console.error('Blocked: main is protected. Work on a branch and open a PR (see CLAUDE.md, "Workflow").');
     process.exit(2);
   }
 }

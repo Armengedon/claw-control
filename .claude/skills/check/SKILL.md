@@ -1,11 +1,11 @@
 ---
 name: check
-description: Comprobación de calidad de Claw Control antes de dar algo por terminado o de hacer commit - cargo fmt, clippy con -D warnings y tests del workspace, igual que el CI. Úsala al acabar cualquier cambio de código.
+description: Claw Control quality gate before calling anything done or committing - cargo fmt, clippy with -D warnings and the workspace tests, same as CI. Use it after any code change.
 ---
 
 # Check
 
-Ejecuta, en este orden, desde la raíz del repo, y para en el primer fallo:
+Run, in this order, from the repo root, and stop at the first failure:
 
 ```powershell
 cargo fmt --all
@@ -13,7 +13,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-- `cargo fmt` corrige el formato; si cambió archivos, dilo.
-- Si clippy o los tests fallan: arregla la causa, no silencies el aviso (`#[allow(...)]` solo con motivo escrito en un comentario).
-- Informa en una línea por paso: OK o el error resumido.
-- El CI (`.github/workflows/ci.yml`) además compila `cargo build --release -p claw-control`; ejecútalo solo si el cambio toca `crates/app` o dependencias.
+- `cargo fmt` fixes formatting; if it changed files, say so.
+- If clippy or the tests fail: fix the cause, do not silence the warning (`#[allow(...)]` only with the reason written in a comment).
+- Report one line per step: OK or the summarized error.
+- CI (`.github/workflows/ci.yml`) also runs `cargo build --release -p claw-control`; run it only if the change touches `crates/app` or dependencies.
