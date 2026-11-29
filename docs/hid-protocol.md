@@ -277,6 +277,29 @@ decision by the user:
 | `0x2C`, `0x2F`, `0xE0`, `0xFD` | Feature state, motion, RGB control, calibration | Not studied; not needed |
 | `0x21` | WRITE_PROFILE_DATA | MCU RAM writes for RGB and M keys. Studied separately in phase 3 (lights), with its own byte-by-byte check |
 
+## MSI button (WMI, listen only)
+
+The MSI and Quick Settings buttons are not read over HID. According to HC
+(`ClawA1M.cs` at `51ede17c`), the firmware raises a **WMI event**:
+
+- The class is `MSI_Event` in namespace `root\WMI`, subscribed to with
+  `SELECT * FROM MSI_Event`
+  ([L856](https://github.com/Valkirie/HandheldCompanion/blob/51ede17ce0a6b2919acf1722c5a5b76da60b4c1d/HandheldCompanion/Devices/MSI/ClawA1M.cs#L856)).
+- The code is in property `MSIEvt`, in its low byte
+  ([L886-L887](https://github.com/Valkirie/HandheldCompanion/blob/51ede17ce0a6b2919acf1722c5a5b76da60b4c1d/HandheldCompanion/Devices/MSI/ClawA1M.cs#L886-L887)).
+- `41` (`0x29`, "LaunchMcxMainUI") is the MSI button, and `88` (`0x58`,
+  "LaunchMcxOSD") is Quick Settings
+  ([L26-L30](https://github.com/Valkirie/HandheldCompanion/blob/51ede17ce0a6b2919acf1722c5a5b76da60b4c1d/HandheldCompanion/Devices/MSI/ClawA1M.cs#L26-L30),
+  [L899-L900](https://github.com/Valkirie/HandheldCompanion/blob/51ede17ce0a6b2919acf1722c5a5b76da60b4c1d/HandheldCompanion/Devices/MSI/ClawA1M.cs#L899-L900)).
+
+Claw Control only **subscribes** to these events; it sends nothing to the EC or
+the controller. HC restarts the `ACPI\PNP0C14` device if the class is missing
+(L837). Claw Control does **not** do that: it is a system change, and it would
+need the user's decision. Not yet measured on our Claw: whether the event fires
+here, with which values, and whether MSI Center M must be running
+(`claw-probe buttons`, phase 3b). Decoding the codes will go in `crates/core`
+with tests once the measurement is in.
+
 ## Sources
 
 Each was read at the commit shown. Studied only, nothing copied.
