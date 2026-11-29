@@ -34,3 +34,14 @@ jobs:
         with:
           name: claw-control
           path: target/release/claw-control.exe
+
+  deny:
+    # Dependency licenses, security advisories and sources (deny.toml).
+    # The action runs in a Linux container; deny.toml targets Windows.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories licenses bans sources

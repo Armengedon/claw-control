@@ -61,6 +61,13 @@ CI (`.github/workflows/ci.yml`) runs the same on Windows.
   important findings; anything left over stays visible in the PR for the user.
 - A hook (`.claude/hooks/protect-main.mjs`) blocks `git push` to `main` and
   force pushes. If it blocks something, do not try to bypass it: ask the user.
+- `.claude/settings.json` makes Claude ask the user before merging PRs,
+  deleting things (`git reset --hard`, `git clean`, `rm -rf`, repo/branch
+  deletes) and editing the guardrails (`CLAUDE.md`, `.claude/`, workflows,
+  `deny.toml`). Never work around these prompts.
+- CI job `deny` (`deny.toml`) rejects dependencies with known vulnerabilities,
+  non-crates.io sources or licenses outside the allowlist. Do not widen the
+  allowlist without the user's OK.
 - One PR per change, small. Title and description: what and why.
 - Merge only with CI green, and **the user merges**, not Claude.
 - After merging: back to `main`, `git pull` and delete the local branch.
