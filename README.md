@@ -22,7 +22,7 @@ Early development: there is no usable release yet.
 
 | Phase | What | Status |
 |---|---|---|
-| 1 | Tooling, repo, HID protocol study | In progress |
+| 1 | Tooling, repo, HID protocol study | Done |
 | 2 | Read the current controller mode | Planned |
 | 3 | Change the mode, then the lights | Planned |
 | 4 | Update notices (MSI support API) | Planned |
@@ -59,7 +59,8 @@ This is a personal project and does not accept outside contributions for now.
 
 The controller protocol is studied from open-source projects and reimplemented,
 never copied; sources are tracked in
-[docs/hid-protocol.md](docs/hid-protocol.md) (licenses still being confirmed).
+[docs/hid-protocol.md](docs/hid-protocol.md), with their licenses: the Linux
+kernel `hid-msi` driver, Handheld Daemon, Handheld Companion and InputPlumber.
 
 ## Disclaimer
 

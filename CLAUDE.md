@@ -91,7 +91,7 @@ and `cargo deny` on Linux (job `deny`).
 
 | Phase | What | Where | Status |
 |---|---|---|---|
-| 1 | Tooling, repo, HID protocol study | Desktop PC | Repo and CI ready; protocol study pending |
+| 1 | Tooling, repo, HID protocol study | Desktop PC | Done (`docs/hid-protocol.md`) |
 | 2 | Read the current controller mode, without changing anything | Claw | Pending |
 | 3 | Change the mode, then the lights | Claw | Pending |
 | 4 | Update notices (MSI support API) | Desktop PC | Pending |
