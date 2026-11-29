@@ -11,6 +11,7 @@
 //! came back (or never left) is simply found again on the next read.
 
 pub mod buttons;
+pub mod notice;
 
 use std::fmt;
 use std::time::Duration;

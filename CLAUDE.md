@@ -99,9 +99,9 @@ release tags, not Claude.
 |---|---|---|---|
 | 1 | Tooling, repo, HID protocol study | Desktop PC | Done (`docs/hid-protocol.md`) |
 | 2 | Read the current controller mode, without changing anything | Claw | Done (`claw-probe`, 9/9 reads over 3 runs, both modes; `docs/hid-protocol.md` "Hardware results") |
-| 3 | Change the mode, then the lights | Claw | Mode switch done (`claw-probe switch`, both directions on the Claw); lights pending |
+| 3 | Change the mode (MSI button, tray, toast notice), then the RGB lights | Claw | Mode switch done (`claw-probe switch`, both directions); tray app in test; RGB pending (user: important) |
 | 4 | Update notices (MSI support API) | Desktop PC | Pending |
-| 5 | Remove MSI Center M from startup | Claw | Pending |
+| 5 | Replace MSI Center M: battery charge limit (EC, needs study and user OK), then disable its autostart (reversible) | Claw | Pending |
 
 Update this table when each step is closed, and the "Status" table in
 `README.md` with it.

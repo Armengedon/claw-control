@@ -8,6 +8,7 @@ pub mod buttons;
 pub mod channel;
 pub mod device;
 pub mod mode;
+pub mod notice;
 pub mod protocol;
 pub mod switch;
 
