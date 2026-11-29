@@ -55,9 +55,10 @@ CI (`.github/workflows/ci.yml`) runs the same on Windows.
 
 - `main` is protected: no direct pushes. Every change goes on its own branch
   (`feat/…`, `fix/…`, `chore/…`, `docs/…`) from an up-to-date `main`.
-- Before opening the PR: skill `check` green and a review of the diff with
-  `/code-review` (or OMC's `review` skill). Fix what matters; note anything
-  left over in the PR description.
+- Before opening the PR: skill `check` green.
+- Right after opening the PR, and after each new push to it: skill `review-pr`
+  (independent review by a fresh subagent, posted on the PR). Fix blockers and
+  important findings; anything left over stays visible in the PR for the user.
 - A hook (`.claude/hooks/protect-main.mjs`) blocks `git push` to `main` and
   force pushes. If it blocks something, do not try to bypass it: ask the user.
 - One PR per change, small. Title and description: what and why.
