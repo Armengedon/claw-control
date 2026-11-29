@@ -34,3 +34,21 @@ jobs:
         with:
           name: claw-control
           path: target/release/claw-control.exe
+
+  deny:
+    # Dependency licenses, security advisories and sources (deny.toml).
+    # Runs on Linux for speed; deny.toml targets the Windows dependency graph.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install cargo-deny (pinned)
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny@0.22.2
+
+      - name: cargo deny
+        run: cargo deny check advisories licenses bans sources
+
+      - name: Guard hook tests
+        run: node .claude/hooks/guard.test.mjs

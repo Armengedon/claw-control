@@ -1,4 +1,16 @@
 {
+  "permissions": {
+    "ask": [
+      "Edit(**/CLAUDE.md)",
+      "Write(**/CLAUDE.md)",
+      "Edit(**/.claude/**)",
+      "Write(**/.claude/**)",
+      "Edit(**/.github/workflows/**)",
+      "Write(**/.github/workflows/**)",
+      "Edit(**/deny.toml)",
+      "Write(**/deny.toml)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -6,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-main.mjs\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.mjs\""
           }
         ]
       }

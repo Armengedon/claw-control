@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Independent review of a Claw Control pull request by a fresh subagent that has none of the author's context, posted as a PR comment. Use it right after opening a PR or pushing new commits to one, or when the user asks for a review of PR N.
+description: Independent review of a Claw Control pull request by a fresh subagent that has none of the author's context, posted as a PR comment. Use it once, right after opening a PR, or when the user asks for a review of PR N.
 ---
 
 # Review a PR
@@ -18,4 +18,4 @@ The point is independence: the reviewer must judge the change from the repo and 
    > Return only real problems, most severe first, each as: severity (blocker / important / minor), `file:line`, the problem, and why it matters. If there are none, say "No issues found."
 
 3. **Post the result unchanged** as a PR comment: `gh pr comment N --body-file <file>`, with the header `## Independent review (subagent)` and the reviewed commit SHA. Do not drop, soften or argue with findings in that comment.
-4. **Act on it**: fix blockers and important findings in new commits (then run `check` and this skill again). For a finding you disagree with, reply in the PR with the reason and leave the decision to the user.
+4. **Act on it**: fix blockers and important findings in new commits and run `check`. Do **not** run this skill again on the same PR unless the user asks: one review per PR. For a finding you disagree with, reply in the PR with the reason and leave the decision to the user.

@@ -1,0 +1,45 @@
+# cargo-deny: dependency guardrails, run in CI (job `deny`).
+# https://embarkstudios.github.io/cargo-deny/
+
+[graph]
+targets = ["x86_64-pc-windows-msvc"]
+
+[advisories]
+# Fail on crates with known security vulnerabilities; yanked versions too.
+yanked = "deny"
+
+[licenses]
+# Only licenses compatible with shipping an MIT app. Copyleft (GPL, LGPL,
+# AGPL...) is not allowed: add a license here only after checking it.
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "Unicode-3.0",
+]
+confidence-threshold = 0.9
+# Slint (planned UI toolkit) is "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0
+# OR LicenseRef-Slint-Software-3.0" and will fail this check when it is added.
+# Intended handling, only with the user's OK: allow the royalty-free license for
+# the slint* crates only, with a [[licenses.exceptions]] entry per crate, e.g.
+#   [[licenses.exceptions]]
+#   crate = "slint"
+#   allow = ["LicenseRef-Slint-Royalty-free-2.0"]
+# Do not add GPL-3.0 to the allowlist.
+# The allowlist is wider than what the current dependencies use.
+unused-allowed-license = "allow"
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Workspace crates depend on each other by path without a version.
+allow-wildcard-paths = true
+
+[sources]
+# Only crates.io; no git or other registries without review.
+unknown-registry = "deny"
+unknown-git = "deny"
