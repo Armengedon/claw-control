@@ -199,7 +199,9 @@ not one we use is not skipped: the read fails at once.
 - **How Claw Control sends it**: read the mode first. If the controller is
   already in the target mode, send nothing. Otherwise send SWITCH_MODE once
   with the M-key byte just read, close the channel, and do not wait for an
-  ACK. Then confirm by reading the mode again, every 200 ms for up to 5 s.
+  ACK. Then confirm by reading the mode again every 200 ms for up to 5 s. The
+  first read also waits 200 ms, well past Linux's 25 ms grace period after
+  SWITCH_MODE, so no command follows it straight away.
   Errors (the controller is off USB) are tolerated during that time. The switch
   is confirmed only when a read reports the target mode.
 

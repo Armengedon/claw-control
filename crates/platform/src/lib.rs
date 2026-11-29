@@ -1,7 +1,9 @@
 //! Windows adapters.
 //!
 //! This crate connects `claw-core` with the real hardware. So far: the
-//! controller's configuration channel (`MI_01`, HID collection `FFA0:0001`).
+//! controller's configuration channel (`MI_01`, HID collection `FFA0:0001`),
+//! reachable only through [`read_controller_mode`] and
+//! [`switch_controller_mode`].
 //! Still to come: the MSI button on `MI_02`, start with Windows.
 //!
 //! Reconnection: nothing here keeps a handle between operations. Each mode read
@@ -11,9 +13,11 @@
 use std::fmt;
 use std::time::Duration;
 
+use claw_core::ControllerMode;
 use claw_core::channel::{ConfigChannel, ReadModeError, read_mode};
 use claw_core::device::{HidCollectionInfo, is_config_collection};
 use claw_core::protocol::{ModeReport, PACKET_LEN};
+use claw_core::switch::{Confirmation, SwitchError, SwitchOutcome, confirm_mode, send_switch};
 use hidapi::{HidApi, HidDevice, HidError};
 
 /// Why the configuration channel could not be used.
@@ -58,9 +62,10 @@ impl From<HidError> for ChannelError {
 
 /// The open configuration channel. Dropping it closes the handle.
 ///
-/// Private on purpose: `send` takes any 64 bytes, so the only way in from
-/// outside this crate is [`read_controller_mode`], which can send nothing but
-/// READ_GAMEPAD_MODE (send policy in `docs/hid-protocol.md`).
+/// Private on purpose: `send` takes any 64 bytes, so the only ways in from
+/// outside this crate are [`read_controller_mode`] (sends only
+/// READ_GAMEPAD_MODE) and [`switch_controller_mode`] (READ_GAMEPAD_MODE, then
+/// at most one verified SWITCH_MODE). Send policy in `docs/hid-protocol.md`.
 struct HidConfigChannel {
     device: HidDevice,
 }
@@ -140,6 +145,38 @@ fn timeout_ms(timeout: Duration) -> i32 {
 pub fn read_controller_mode() -> Result<ModeReport, ReadModeError<ChannelError>> {
     let mut channel = HidConfigChannel::open().map_err(ReadModeError::Channel)?;
     read_mode(&mut channel)
+}
+
+/// Result of [`switch_controller_mode`]: what was done, and, if SWITCH_MODE
+/// was sent, every confirmation read that followed.
+#[derive(Debug)]
+pub struct SwitchReport {
+    pub outcome: SwitchOutcome,
+    pub confirmation: Option<Confirmation<ReadModeError<ChannelError>>>,
+}
+
+/// Switches the controller to `target` (gamepad ↔ Desktop only) and confirms.
+///
+/// The channel is closed right after SWITCH_MODE is sent, because the
+/// controller may drop off USB. Each confirmation read opens it again, so a
+/// re-enumerated controller is simply found again.
+pub fn switch_controller_mode(
+    target: ControllerMode,
+) -> Result<SwitchReport, SwitchError<ChannelError>> {
+    let outcome = {
+        let mut channel =
+            HidConfigChannel::open().map_err(|e| SwitchError::Read(ReadModeError::Channel(e)))?;
+        send_switch(&mut channel, target)?
+        // `channel` is dropped (closed) here, at the end of this block.
+    };
+    let confirmation = match outcome {
+        SwitchOutcome::AlreadyInMode(_) => None,
+        SwitchOutcome::Sent { .. } => Some(confirm_mode(target, read_controller_mode)),
+    };
+    Ok(SwitchReport {
+        outcome,
+        confirmation,
+    })
 }
 
 #[cfg(test)]
