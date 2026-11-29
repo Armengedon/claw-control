@@ -5,8 +5,8 @@
 //! `unsafe`: `notify-rust` uses the WinRT toast API through safe bindings.
 //!
 //! Known limits: Windows decides how long a toast stays (it ignores custom
-//! timeouts), and Focus Assist
-//! may hold toasts back during full-screen games (to check on the Claw).
+//! timeouts), and Focus Assist may hold toasts back during full-screen games
+//! (to check on the Claw).
 
 use notify_rust::Notification;
 

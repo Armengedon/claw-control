@@ -23,6 +23,12 @@ pub fn run_command(exe_path: &str) -> String {
     format!("\"{exe_path}\"")
 }
 
+/// Whether two Run values start the same program. Windows paths are
+/// case-insensitive, so the comparison is too.
+pub fn same_run_command(a: &str, b: &str) -> bool {
+    a.eq_ignore_ascii_case(b)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -33,6 +39,18 @@ mod tests {
             app_id_key(),
             r"Software\Classes\AppUserModelId\ClawControl.Tray"
         );
+    }
+
+    #[test]
+    fn run_commands_compare_case_insensitively() {
+        assert!(same_run_command(
+            r#""C:\Tools\claw-control.exe""#,
+            r#""c:\tools\CLAW-CONTROL.EXE""#
+        ));
+        assert!(!same_run_command(
+            r#""C:\Tools\claw-control.exe""#,
+            r#""C:\Other\claw-control.exe""#
+        ));
     }
 
     #[test]
