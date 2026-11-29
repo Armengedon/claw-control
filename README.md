@@ -64,9 +64,14 @@ gh attestation verify claw-control-v0.1.0-windows-x64.zip --repo Armengedon/claw
 ```
 
 To cut a release: bump `version` in the root `Cargo.toml` through a PR, then
-after it is merged tag `main` and push the tag
-(`git tag v0.1.0; git push origin v0.1.0`). `release.yml` runs the full CI,
-checks that the tag is on `main` and matches `Cargo.toml`, and publishes.
+after it is merged tag `main` and push the tag:
+
+```powershell
+git tag -a v0.1.0 -m "Claw Control v0.1.0"; git push origin v0.1.0
+```
+
+`release.yml` runs the full CI, checks that the tag is on `main` and matches
+`Cargo.toml`, and publishes.
 
 ## Contributing
 
