@@ -10,7 +10,7 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Toolchain de Rust
         run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
@@ -30,7 +30,7 @@ jobs:
         run: cargo build --release -p claw-control
 
       - name: Subir el .exe
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: claw-control
           path: target/release/claw-control.exe
