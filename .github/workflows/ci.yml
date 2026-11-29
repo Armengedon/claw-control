@@ -12,12 +12,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Toolchain de Rust
+      - name: Rust toolchain
         run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Formato
+      - name: Format
         run: cargo fmt --all --check
 
       - name: Clippy
@@ -26,10 +26,10 @@ jobs:
       - name: Tests
         run: cargo test --workspace
 
-      - name: Compilar release
+      - name: Build release
         run: cargo build --release -p claw-control
 
-      - name: Subir el .exe
+      - name: Upload the .exe
         uses: actions/upload-artifact@v7
         with:
           name: claw-control

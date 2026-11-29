@@ -1,8 +1,8 @@
-//! Núcleo de Claw Control.
+//! Claw Control core.
 //!
-//! Aquí vive todo lo que se puede probar sin la Claw: el protocolo HID
-//! (como funciones puras bytes → bytes), la lógica de modos y el parser de
-//! la API de soporte de MSI. Nada de este crate toca Windows ni hace E/S.
+//! Everything that can be tested without the Claw lives here: the HID protocol
+//! (as pure bytes → bytes functions), the mode logic and the MSI support API
+//! parser. Nothing in this crate touches Windows or does I/O.
 
 pub mod mode;
 
