@@ -1,0 +1,178 @@
+//! Configuration protocol of the controller's vendor HID channel
+//! (`MI_01`, usage `FFA0:0001`), as pure bytes → bytes functions.
+//!
+//! Every byte here is backed by `docs/hid-protocol.md` (sections "Packet
+//! format" and "Commands"). Only the commands in "Used by Claw Control" may be
+//! built here, and SWITCH_MODE is still blocked by the "Send policy".
+
+use crate::ControllerMode;
+
+/// Every configuration packet, in both directions, is exactly this long
+/// (report ID included).
+pub const PACKET_LEN: usize = 64;
+
+/// Byte 0 of host → controller packets (HID output report ID).
+const OUTPUT_REPORT_ID: u8 = 0x0F;
+/// Byte 0 of controller → host packets (HID input report ID).
+const INPUT_REPORT_ID: u8 = 0x10;
+/// Bytes 1 and 2 are `0x00`; byte 3 is this fixed tail.
+const HEADER_TAIL: u8 = 0x3C;
+
+/// READ_GAMEPAD_MODE: asks for the current mode. No payload.
+const CMD_READ_GAMEPAD_MODE: u8 = 0x26;
+/// GAMEPAD_MODE_ACK: the reply to READ_GAMEPAD_MODE.
+const CMD_GAMEPAD_MODE_ACK: u8 = 0x27;
+
+/// Mode bytes on the wire. `0x03` ("MSI" mode) is deliberately absent.
+const MODE_XINPUT: u8 = 0x01;
+const MODE_DINPUT: u8 = 0x02;
+const MODE_DESKTOP: u8 = 0x04;
+
+/// What the controller reported in a GAMEPAD_MODE_ACK.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ModeReport {
+    pub mode: ControllerMode,
+    /// M-key function byte, kept raw: the sources disagree on its meaning, so
+    /// it is only ever echoed back to the controller, never interpreted.
+    pub mkeys_function: u8,
+}
+
+/// Why a packet was not accepted as a GAMEPAD_MODE_ACK.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReplyError {
+    /// Not 64 bytes long.
+    WrongLength(usize),
+    /// Byte 0 is not `0x10` or bytes 1–3 are not `00 00 3C`: not a
+    /// configuration reply at all (e.g. a gamepad input report).
+    NotConfigReply,
+    /// A configuration reply, but to another command (byte 4 shown).
+    OtherCommand(u8),
+    /// A mode reply with a mode byte we do not know.
+    UnknownMode(u8),
+}
+
+/// The full READ_GAMEPAD_MODE packet: `0F 00 00 3C 26` followed by zeros.
+pub fn read_gamepad_mode_request() -> [u8; PACKET_LEN] {
+    let mut packet = [0u8; PACKET_LEN];
+    packet[..5].copy_from_slice(&[
+        OUTPUT_REPORT_ID,
+        0x00,
+        0x00,
+        HEADER_TAIL,
+        CMD_READ_GAMEPAD_MODE,
+    ]);
+    packet
+}
+
+/// Parses a packet read from the controller as a GAMEPAD_MODE_ACK.
+///
+/// Any failure means the read failed: per "Send policy" the caller must not
+/// fall back to a default mode or M-key byte.
+pub fn parse_gamepad_mode_reply(packet: &[u8]) -> Result<ModeReport, ReplyError> {
+    if packet.len() != PACKET_LEN {
+        return Err(ReplyError::WrongLength(packet.len()));
+    }
+    if packet[..4] != [INPUT_REPORT_ID, 0x00, 0x00, HEADER_TAIL] {
+        return Err(ReplyError::NotConfigReply);
+    }
+    if packet[4] != CMD_GAMEPAD_MODE_ACK {
+        return Err(ReplyError::OtherCommand(packet[4]));
+    }
+    let mode = match packet[5] {
+        MODE_XINPUT => ControllerMode::XInput,
+        MODE_DINPUT => ControllerMode::DInput,
+        MODE_DESKTOP => ControllerMode::Desktop,
+        other => return Err(ReplyError::UnknownMode(other)),
+    };
+    Ok(ModeReport {
+        mode,
+        mkeys_function: packet[6],
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A reply as the controller would send it, with the given bytes 4..=6.
+    fn reply(cmd: u8, mode: u8, mkeys: u8) -> [u8; PACKET_LEN] {
+        let mut p = [0u8; PACKET_LEN];
+        p[..7].copy_from_slice(&[0x10, 0x00, 0x00, 0x3C, cmd, mode, mkeys]);
+        p
+    }
+
+    #[test]
+    fn read_request_is_the_documented_packet() {
+        let p = read_gamepad_mode_request();
+        assert_eq!(p.len(), 64);
+        assert_eq!(p[..5], [0x0F, 0x00, 0x00, 0x3C, 0x26]);
+        assert!(p[5..].iter().all(|&b| b == 0), "payload must be all zeros");
+    }
+
+    #[test]
+    fn parses_each_known_mode_and_keeps_mkeys_raw() {
+        for (byte, mode) in [
+            (0x01, ControllerMode::XInput),
+            (0x02, ControllerMode::DInput),
+            (0x04, ControllerMode::Desktop),
+        ] {
+            assert_eq!(
+                parse_gamepad_mode_reply(&reply(0x27, byte, 0x02)),
+                Ok(ModeReport {
+                    mode,
+                    mkeys_function: 0x02
+                })
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_unknown_modes_including_msi_mode() {
+        for byte in [0x00, 0x03, 0x05, 0xFF] {
+            assert_eq!(
+                parse_gamepad_mode_reply(&reply(0x27, byte, 0)),
+                Err(ReplyError::UnknownMode(byte))
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_wrong_length() {
+        let p = reply(0x27, 0x01, 0);
+        assert_eq!(
+            parse_gamepad_mode_reply(&p[..63]),
+            Err(ReplyError::WrongLength(63))
+        );
+        assert_eq!(
+            parse_gamepad_mode_reply(&[]),
+            Err(ReplyError::WrongLength(0))
+        );
+    }
+
+    #[test]
+    fn rejects_packets_that_are_not_config_replies() {
+        let mut gamepad_input = reply(0x27, 0x01, 0);
+        gamepad_input[0] = 0x01;
+        let mut our_own_request = reply(0x27, 0x01, 0);
+        our_own_request[0] = 0x0F;
+        let mut bad_tail = reply(0x27, 0x01, 0);
+        bad_tail[3] = 0x3D;
+        let mut bad_padding = reply(0x27, 0x01, 0);
+        bad_padding[1] = 0x01;
+        for p in [gamepad_input, our_own_request, bad_tail, bad_padding] {
+            assert_eq!(
+                parse_gamepad_mode_reply(&p),
+                Err(ReplyError::NotConfigReply)
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_replies_to_other_commands() {
+        // 0x06 is the generic ACK, e.g. an orphan ACK from an earlier command.
+        assert_eq!(
+            parse_gamepad_mode_reply(&reply(0x06, 0x01, 0)),
+            Err(ReplyError::OtherCommand(0x06))
+        );
+    }
+}

@@ -5,5 +5,6 @@
 //! parser. Nothing in this crate touches Windows or does I/O.
 
 pub mod mode;
+pub mod protocol;
 
 pub use mode::ControllerMode;
