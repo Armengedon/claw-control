@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # release.yml runs this same workflow first and ships the .exe files it built.
+  workflow_call:
 
 # Least privilege: jobs can read the repo and nothing else.
 permissions:

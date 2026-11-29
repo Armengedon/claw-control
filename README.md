@@ -46,10 +46,27 @@ cargo test --workspace     # tests
 cargo run -p claw-control  # run in debug mode
 ```
 
-CI builds `claw-control.exe` on every push to `main`. Until there is a release,
-download it as the `claw-control` artifact of the
+CI builds `claw-control.exe` on every push to `main`: download it as the
+`claw-control` artifact of the
 [latest CI run on `main`](https://github.com/Armengedon/claw-control/actions/workflows/ci.yml?query=branch%3Amain)
 (GitHub deletes artifacts after 90 days).
+
+## Releases
+
+Versioned builds are on the [Releases](https://github.com/Armengedon/claw-control/releases)
+page: `claw-control-vX.Y.Z-windows-x64.zip` (contains `claw-control.exe` and the
+`claw-probe.exe` hardware test tool) and `SHA256SUMS.txt`. Versions `0.x` are
+pre-releases. The `.exe` files are not code-signed yet, so Windows SmartScreen
+may warn on first run. Each build carries a GitHub build attestation:
+
+```powershell
+gh attestation verify claw-control-v0.1.0-windows-x64.zip --repo Armengedon/claw-control
+```
+
+To cut a release: bump `version` in the root `Cargo.toml` through a PR, then
+after it is merged tag `main` and push the tag
+(`git tag v0.1.0; git push origin v0.1.0`). `release.yml` runs the full CI,
+checks that the tag is on `main` and matches `Cargo.toml`, and publishes.
 
 ## Contributing
 
