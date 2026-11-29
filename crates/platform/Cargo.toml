@@ -12,6 +12,7 @@ claw-core = { path = "../core" }
 # the default features are Linux/illumos backends we do not need.
 hidapi = { version = "2.6.7", default-features = false, features = ["windows-native"] }
 notify-rust = "4.19"
+winreg = "0.56"
 # WMI events: how the MSI button reaches Windows (MSI_Event in root\WMI).
 wmi = { version = "0.18.4", default-features = false }
 

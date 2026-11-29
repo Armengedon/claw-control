@@ -18,7 +18,7 @@ use std::thread;
 use claw_core::ControllerMode;
 use claw_core::buttons::MsiButton;
 use claw_core::notice::{NoticeEvent, notice_for, notice_text};
-use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 use winit::application::ApplicationHandler;
 use winit::event::{StartCause, WindowEvent};
@@ -41,6 +41,10 @@ enum UiEvent {
 }
 
 fn main() {
+    // So toasts say "Claw Control"; per-user registry only. A failure just
+    // leaves the default sender name.
+    let _ = claw_platform::settings::register_toast_sender();
+
     let event_loop = EventLoop::<UiEvent>::with_user_event()
         .build()
         .expect("cannot start the event loop");
@@ -122,6 +126,7 @@ fn notify(event: &NoticeEvent) {
 struct Items {
     gamepad: MenuItem,
     desktop: MenuItem,
+    autostart: CheckMenuItem,
     quit: MenuItem,
 }
 
@@ -136,11 +141,23 @@ impl App {
         let items = Items {
             gamepad: MenuItem::new("Gamepad mode", true, None),
             desktop: MenuItem::new("Desktop mode", true, None),
+            autostart: CheckMenuItem::new(
+                "Start with Windows",
+                true,
+                claw_platform::settings::autostart_enabled().unwrap_or(false),
+                None,
+            ),
             quit: MenuItem::new("Quit Claw Control", true, None),
         };
         let menu = Menu::new();
         let separator = PredefinedMenuItem::separator();
-        let _ = menu.append_items(&[&items.gamepad, &items.desktop, &separator, &items.quit]);
+        let _ = menu.append_items(&[
+            &items.gamepad,
+            &items.desktop,
+            &separator,
+            &items.autostart,
+            &items.quit,
+        ]);
         self.tray = TrayIconBuilder::new()
             .with_menu(Box::new(menu))
             .with_tooltip("Claw Control")
@@ -191,6 +208,13 @@ impl ApplicationHandler<UiEvent> for App {
                     let _ = self
                         .commands
                         .send(Command::SwitchTo(ControllerMode::Desktop));
+                } else if e.id == items.autostart.id() {
+                    // The menu already flipped the check mark; make the registry match,
+                    // and show the real state if writing failed.
+                    let wanted = items.autostart.is_checked();
+                    if claw_platform::settings::set_autostart(wanted).is_err() {
+                        items.autostart.set_checked(!wanted);
+                    }
                 } else if e.id == items.quit.id() {
                     self.tray = None; // removes the icon
                     event_loop.exit();
