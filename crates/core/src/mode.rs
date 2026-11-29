@@ -1,26 +1,26 @@
-//! Modos del mando de la Claw.
+//! Claw controller modes.
 
 use std::fmt;
 
-/// Modo en el que puede estar el mando.
+/// Mode the controller can be in.
 ///
-/// Los bytes que corresponden a cada modo en el protocolo HID se añadirán
-/// cuando estén documentados en `docs/protocolo-hid.md` (fase 1).
+/// The bytes for each mode in the HID protocol will be added once they are
+/// documented in `docs/hid-protocol.md` (phase 1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ControllerMode {
-    /// Mando Xbox 360 estándar (lo que esperan casi todos los juegos y Moonlight).
+    /// Standard Xbox 360 controller (what almost every game and Moonlight expect).
     XInput,
-    /// DirectInput, para juegos antiguos.
+    /// DirectInput, for older games.
     DInput,
-    /// Teclado y ratón, para manejar el escritorio.
+    /// Keyboard and mouse, to drive the desktop.
     Desktop,
 }
 
 impl ControllerMode {
-    /// Todos los modos, en el orden en que se recorren al pulsar el botón MSI.
+    /// All modes, in the order they cycle through when pressing the MSI button.
     pub const ALL: [ControllerMode; 3] = [Self::XInput, Self::DInput, Self::Desktop];
 
-    /// Siguiente modo del ciclo (vuelve al primero tras el último).
+    /// Next mode in the cycle (wraps around to the first after the last).
     pub fn next(self) -> Self {
         let i = Self::ALL.iter().position(|&m| m == self).unwrap_or(0);
         Self::ALL[(i + 1) % Self::ALL.len()]
@@ -32,7 +32,7 @@ impl fmt::Display for ControllerMode {
         f.write_str(match self {
             Self::XInput => "XInput",
             Self::DInput => "DInput",
-            Self::Desktop => "Escritorio",
+            Self::Desktop => "Desktop",
         })
     }
 }
@@ -42,20 +42,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn next_recorre_todos_los_modos_y_vuelve_al_principio() {
+    fn next_cycles_through_all_modes_and_wraps_around() {
         let mut m = ControllerMode::XInput;
-        for esperado in [
+        for expected in [
             ControllerMode::DInput,
             ControllerMode::Desktop,
             ControllerMode::XInput,
         ] {
             m = m.next();
-            assert_eq!(m, esperado);
+            assert_eq!(m, expected);
         }
     }
 
     #[test]
-    fn nombres_para_el_aviso_en_pantalla() {
-        assert_eq!(ControllerMode::Desktop.to_string(), "Escritorio");
+    fn names_for_the_on_screen_notice() {
+        assert_eq!(ControllerMode::Desktop.to_string(), "Desktop");
     }
 }

@@ -1,33 +1,37 @@
 # Claw Control
 
-App ligera para Windows que sustituye las funciones de MSI Center M que se usan
-de verdad en la MSI Claw 8 AI+ A2VM:
+Lightweight Windows app that replaces the MSI Center M features that actually
+get used on the MSI Claw 8 AI+ A2VM:
 
-1. Cambiar el modo del mando al instante (XInput / DInput / escritorio) con aviso en pantalla.
-2. Luces RGB según el modo.
-3. Avisos de actualizaciones de BIOS, firmware ME, drivers y MSI Center M.
+1. Switch the controller mode instantly (XInput / DInput / desktop) with an on-screen notice.
+2. RGB lights per mode.
+3. Update notices for BIOS, ME firmware, drivers and MSI Center M.
 
-El firmware del mando **no** se toca nunca: eso sigue siendo cosa de MSI Center M.
+The controller firmware is **never** touched: that stays with MSI Center M.
 
-## Estructura
+## Layout
 
 ```
-crates/core      Lógica pura y testeable (protocolo, modos, API de MSI)
-crates/platform  Adaptadores de Windows (HID, botón MSI, reconexión USB)
-crates/app       Ejecutable: bandeja, aviso en pantalla y ajustes (Slint)
-docs/            Protocolo HID y notas
+crates/core      Pure, testable logic (protocol, modes, MSI API)
+crates/platform  Windows adapters (HID, MSI button, USB reconnection)
+crates/app       Executable: tray, on-screen notice and settings (Slint)
+docs/            HID protocol and notes
 ```
 
-## Desarrollo
+## Development
 
 ```powershell
 cargo test --workspace     # tests
-cargo run -p claw-control  # ejecutar en modo debug
+cargo run -p claw-control  # run in debug mode
 ```
 
-GitHub Actions compila `claw-control.exe` en cada push a `main`.
+GitHub Actions builds `claw-control.exe` on every push to `main`.
 
-## Créditos
+## Credits
 
-El protocolo del mando se ha estudiado en proyectos abiertos; ver
-[docs/protocolo-hid.md](docs/protocolo-hid.md).
+The controller protocol has been studied from open-source projects; see
+[docs/hid-protocol.md](docs/hid-protocol.md).
+
+## License
+
+[MIT](LICENSE).

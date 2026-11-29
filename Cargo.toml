@@ -15,7 +15,7 @@ unsafe_code = "deny"
 all = { level = "warn", priority = -1 }
 
 [profile.release]
-# Ejecutable pequeño y rápido: la app vive siempre en la bandeja.
+# Small, fast executable: the app always lives in the tray.
 opt-level = 3
 lto = "fat"
 codegen-units = 1
