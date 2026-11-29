@@ -14,7 +14,7 @@ use std::thread;
 use std::time::Duration;
 
 use claw_core::ControllerMode;
-use claw_core::switch::{SwitchError, SwitchOutcome};
+use claw_core::switch::{CONFIRM_TIMEOUT, SwitchError, SwitchOutcome, Verdict};
 
 /// A few reads in a row, to see whether the answer is stable.
 const READS: usize = 3;
@@ -114,20 +114,19 @@ fn switch_test(target: ControllerMode) -> bool {
             Err(e) => println!("  +{ms:>4} ms: {e}"),
         }
     }
-    match confirmation.confirmed {
-        Some(after) if after.mkeys_function == before.mkeys_function => {
+    match confirmation.verdict(&before) {
+        Verdict::Confirmed => {
             println!("CONFIRMED: now {target}, M-key byte unchanged.");
             true
         }
-        Some(after) => {
+        Verdict::MkeysChanged { before, after } => {
             println!(
-                "CONFIRMED {target}, but the M-key byte changed: {:#04x} -> {:#04x}.",
-                before.mkeys_function, after.mkeys_function
+                "CONFIRMED {target}, but the M-key byte changed: {before:#04x} -> {after:#04x}."
             );
             false
         }
-        None => {
-            println!("NOT CONFIRMED within 5 s.");
+        Verdict::NotConfirmed => {
+            println!("NOT CONFIRMED within {} s.", CONFIRM_TIMEOUT.as_secs());
             false
         }
     }

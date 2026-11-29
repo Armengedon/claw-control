@@ -104,6 +104,10 @@ fn confirm_mode_with<E>(
     let start = now();
     let mut attempts = Vec::new();
     loop {
+        // Pause first, also before the very first read: the controller is
+        // given time after SWITCH_MODE (Linux waits 25 ms before any next
+        // command; 200 ms is well past that).
+        sleep(CONFIRM_INTERVAL);
         let result = read();
         let at = now().saturating_duration_since(start);
         let hit = matches!(&result, Ok(r) if r.mode == target);
@@ -121,7 +125,31 @@ fn confirm_mode_with<E>(
                 attempts,
             };
         }
-        sleep(CONFIRM_INTERVAL);
+    }
+}
+
+/// Final verdict on a switch, given what was read before it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict {
+    /// Target mode reached and the M-key byte is unchanged.
+    Confirmed,
+    /// Target mode reached, but the M-key byte differs from the one sent.
+    MkeysChanged { before: u8, after: u8 },
+    /// Target mode never seen within [`CONFIRM_TIMEOUT`].
+    NotConfirmed,
+}
+
+impl<E> Confirmation<E> {
+    /// Success means the target mode *and* the same M-key byte we echoed.
+    pub fn verdict(&self, before: &ModeReport) -> Verdict {
+        match self.confirmed {
+            None => Verdict::NotConfirmed,
+            Some(after) if after.mkeys_function == before.mkeys_function => Verdict::Confirmed,
+            Some(after) => Verdict::MkeysChanged {
+                before: before.mkeys_function,
+                after: after.mkeys_function,
+            },
+        }
     }
 }
 
@@ -300,7 +328,7 @@ mod tests {
         );
         assert_eq!(c.confirmed, Some(report(ControllerMode::Desktop)));
         let times: Vec<_> = c.attempts.iter().map(|a| a.at.as_millis()).collect();
-        assert_eq!(times, [0, 200, 400, 600]);
+        assert_eq!(times, [200, 400, 600, 800], "first read only after a pause");
     }
 
     #[test]
@@ -317,8 +345,8 @@ mod tests {
     fn gives_up_after_the_timeout_without_confirming() {
         let c = run(ControllerMode::Desktop, vec![]); // always "not found"
         assert_eq!(c.confirmed, None);
-        // Reads at 0, 200, ..., 5000 ms: 26 reads, the last one at the timeout.
-        assert_eq!(c.attempts.len(), 26);
+        // Reads at 200, 400, ..., 5000 ms: 25 reads, the last one at the timeout.
+        assert_eq!(c.attempts.len(), 25);
         assert_eq!(c.attempts.last().unwrap().at, CONFIRM_TIMEOUT);
     }
 
@@ -329,5 +357,33 @@ mod tests {
             vec![Ok(report(ControllerMode::XInput)); 40],
         );
         assert_eq!(c.confirmed, None);
+    }
+
+    #[test]
+    fn verdict_requires_the_same_mkeys_byte() {
+        let before = report(ControllerMode::XInput); // M-key 0x00
+        let ok = run(
+            ControllerMode::Desktop,
+            vec![Ok(report(ControllerMode::Desktop))],
+        );
+        assert_eq!(ok.verdict(&before), Verdict::Confirmed);
+
+        let changed = run(
+            ControllerMode::Desktop,
+            vec![Ok(ModeReport {
+                mode: ControllerMode::Desktop,
+                mkeys_function: 0x01,
+            })],
+        );
+        assert_eq!(
+            changed.verdict(&before),
+            Verdict::MkeysChanged {
+                before: 0x00,
+                after: 0x01
+            }
+        );
+
+        let none = run(ControllerMode::Desktop, vec![]);
+        assert_eq!(none.verdict(&before), Verdict::NotConfirmed);
     }
 }
