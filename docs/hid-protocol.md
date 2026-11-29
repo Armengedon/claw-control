@@ -3,9 +3,10 @@
 How Claw Control talks to the controller. Everything here is described in our
 own words from the sources below; no code is copied, it is reimplemented.
 
-Status: studied from sources (phase 1), plus a read-only device listing done on
-our Claw on 2026-11-29. Where the two disagree, the measurement wins (see
-"Device"). Nothing has been sent to the controller yet. Items marked **(to
+Status: studied from sources (phase 1), plus measurements on our Claw on
+2026-11-29: a read-only device listing and the phase 2 test, in which
+READ_GAMEPAD_MODE is the only command ever sent (see "Hardware results"). Where
+sources and measurements disagree, the measurement wins. Items marked **(to
 confirm on the Claw, phase N)** are checked on the hardware in that phase.
 
 ## Device
@@ -24,11 +25,13 @@ The sources list one USB product ID per mode (Linux, HC, hhd):
 `Get-PnpDevice` on `VID_0DB0`, switching with MSI Center M:
 
 - The controller stays `PID_1901 REV_0230` in both modes.
-- Re-enumeration is **inconsistent**. In the first check, `LastArrivalDate`
-  changed after a switch made in MSI Center M. In a second check, after several
-  gamepad ↔ Desktop switches (MSI Center M and a long press on Start), it stayed
-  at the same value. So a switch may or may not drop the controller off USB, and
-  `crates/platform` must work either way.
+- Re-enumeration: in the first check, `LastArrivalDate` changed around a switch
+  made in MSI Center M. In two later checks it did **not** change across several
+  gamepad ↔ Desktop switches, made with MSI Center M and with a long press on
+  Start. It also changed once with no probe and no known switch, most likely
+  sleep/resume. So switches made by the controller itself usually keep it on USB.
+  Whether *our* SWITCH_MODE does is a phase 3 check. `crates/platform` must work
+  either way.
 - The PnP entries are identical in both modes (10 entries, same instance IDs).
   Desktop mode adds and removes no interfaces. It only changes which collections
   send input.
@@ -56,9 +59,8 @@ Linux identifies the same channel by its USB IN endpoint: `0x83` in XInput,
 
 **Desktop mode on our Claw:** the controller stays at `PID_1901`, and the
 `FFA0:0001` collection on `MI_01` is still there. That matches the HC filter for
-`0x1901`, so this is presumably the same config channel as in XInput mode.
-Whether it **answers** commands in Desktop mode is **(to confirm on the Claw,
-phase 2)**.
+`0x1901`, and it is the same config channel as in gamepad mode: it answers
+READ_GAMEPAD_MODE in both modes (see "Hardware results").
 
 ## Scope
 
@@ -78,9 +80,11 @@ the command, not on the mode:
 - **READ_GAMEPAD_MODE (`0x26`)** may be sent in any mode, but only to the
   `MI_01` `FFA0:0001` collection of `VID_0DB0 PID_1901`. It only reads.
   If that collection is not there, nothing is sent.
-- **SWITCH_MODE (`0x24`)** and every other command that writes stay blocked
-  until `0x26` has been seen to get a valid reply on our Claw in both gamepad
-  and Desktop mode (phase 2).
+- **SWITCH_MODE (`0x24`)**: the condition for it, a valid `0x26` reply on our
+  Claw in both gamepad and Desktop mode, was **met in phase 2**. It may now be
+  built in phase 3, gamepad ↔ Desktop only, after its own byte-by-byte check
+  (skill `verify-hid`). Its M-key byte is always the one just read.
+- Every other command that writes stays blocked.
 
 The controller firmware version is the USB `bcdDevice` field. It decides the
 MCU RAM addresses for RGB and M-key data (old layout before `0x0166` on 1.x and
@@ -91,8 +95,36 @@ does **not** affect the mode commands.
 
 The PID does not change on our Claw (see above), so the mode has to be
 **queried** with READ_GAMEPAD_MODE (`0x26`) on the `MI_01` `FFA0:0001`
-collection. This is the phase 2 approach. It is a read: it changes nothing on
-the controller, but it is the first report Claw Control sends.
+collection. It is a read: it changes nothing on the controller.
+
+## Hardware results
+
+**Phase 2, 2026-11-29: PASS.** `claw-probe` from CI run
+[46290719896](https://github.com/Armengedon/claw-control/actions/runs/46290719896)
+(commit `1900ef5`) ran three times on our Claw, three reads per run:
+
+| Run | Mode set by the user | Result | M-key byte | Exit code |
+|---|---|---|---|---|
+| 1 | Desktop (sticks move the mouse) | `mode = Desktop`, 3 of 3 | `0x00` | 0 |
+| 2 | Gamepad | `mode = Gamepad`, 3 of 3 | `0x00` | 0 |
+| 3 | Desktop | `mode = Desktop`, 3 of 3 | `0x00` | 0 |
+
+What this confirms:
+
+- The packet format, READ_GAMEPAD_MODE and the GAMEPAD_MODE_ACK layout work as
+  documented. The reply arrives within the 25 ms wait.
+- The 64-byte output report goes out whole: no `ShortWrite`, so the
+  collection's `OutputReportByteLength` is at least 64.
+- The config channel answers in Desktop mode too.
+- The mode byte is `0x01` in gamepad mode and `0x04` in Desktop mode, the same
+  values as the sources.
+- The M-key byte is `0x00` in both modes.
+- No USB re-enumeration from the reads or from the switches between runs (long
+  press on Start): `LastArrivalDate` stayed the same.
+
+Not confirmed: the user was asked whether the controller behaved differently
+(sound, lights, mode) and did not answer. Only the reported modes matching what
+the user set, and the unchanged `LastArrivalDate`, are verified.
 
 ## Packet format
 
