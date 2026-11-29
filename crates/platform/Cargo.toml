@@ -7,7 +7,10 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-# claw-core is added once there are adapters that use it (phase 2).
+claw-core = { path = "../core" }
+# Native Windows backend (pure Rust over windows-sys, no C toolchain);
+# the default features are Linux/illumos backends we do not need.
+hidapi = { version = "2.6.7", default-features = false, features = ["windows-native"] }
 
 [lints]
 workspace = true
