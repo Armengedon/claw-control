@@ -9,7 +9,7 @@
 Lightweight Windows tray app that replaces the MSI Center M features that
 actually get used on the **MSI Claw 8 AI+ A2VM**:
 
-- **Controller mode switching** (XInput / DInput / desktop) from the MSI button,
+- **Controller mode switching** (gamepad ↔ desktop) from the MSI button,
   with an on-screen notice that never steals focus from games or Moonlight.
 - **RGB lights** per mode.
 - **Update notices** for BIOS, ME firmware, drivers and MSI Center M.

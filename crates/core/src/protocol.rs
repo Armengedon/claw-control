@@ -25,9 +25,9 @@ const CMD_READ_GAMEPAD_MODE: u8 = 0x26;
 /// GAMEPAD_MODE_ACK: the reply to READ_GAMEPAD_MODE.
 const CMD_GAMEPAD_MODE_ACK: u8 = 0x27;
 
-/// Mode bytes on the wire. `0x03` ("MSI" mode) is deliberately absent.
+/// Mode bytes on the wire that Claw Control uses. `0x02` (DInput) and `0x03`
+/// ("MSI" mode) exist but are out of scope, so a reply with them is rejected.
 const MODE_XINPUT: u8 = 0x01;
-const MODE_DINPUT: u8 = 0x02;
 const MODE_DESKTOP: u8 = 0x04;
 
 /// What the controller reported in a GAMEPAD_MODE_ACK.
@@ -49,8 +49,8 @@ pub enum ReplyError {
     NotConfigReply,
     /// A configuration reply, but to another command (byte 4 shown).
     OtherCommand(u8),
-    /// A mode reply with a mode byte we do not know.
-    UnknownMode(u8),
+    /// A mode reply whose mode byte is not one we use (`0x01` or `0x04`).
+    UnsupportedMode(u8),
 }
 
 impl fmt::Display for ReplyError {
@@ -59,7 +59,7 @@ impl fmt::Display for ReplyError {
             Self::WrongLength(n) => write!(f, "reply is {n} bytes, expected {PACKET_LEN}"),
             Self::NotConfigReply => f.write_str("not a configuration reply"),
             Self::OtherCommand(c) => write!(f, "reply to command {c:#04x}, not to the mode read"),
-            Self::UnknownMode(m) => write!(f, "unknown mode byte {m:#04x}"),
+            Self::UnsupportedMode(m) => write!(f, "unsupported mode byte {m:#04x}"),
         }
     }
 }
@@ -96,9 +96,8 @@ pub fn parse_gamepad_mode_reply(packet: &[u8]) -> Result<ModeReport, ReplyError>
     }
     let mode = match packet[5] {
         MODE_XINPUT => ControllerMode::XInput,
-        MODE_DINPUT => ControllerMode::DInput,
         MODE_DESKTOP => ControllerMode::Desktop,
-        other => return Err(ReplyError::UnknownMode(other)),
+        other => return Err(ReplyError::UnsupportedMode(other)),
     };
     Ok(ModeReport {
         mode,
@@ -126,10 +125,9 @@ mod tests {
     }
 
     #[test]
-    fn parses_each_known_mode_and_keeps_mkeys_raw() {
+    fn parses_both_modes_and_keeps_mkeys_raw() {
         for (byte, mode) in [
             (0x01, ControllerMode::XInput),
-            (0x02, ControllerMode::DInput),
             (0x04, ControllerMode::Desktop),
         ] {
             assert_eq!(
@@ -143,11 +141,11 @@ mod tests {
     }
 
     #[test]
-    fn rejects_unknown_modes_including_msi_mode() {
-        for byte in [0x00, 0x03, 0x05, 0xFF] {
+    fn rejects_unsupported_modes_including_dinput_and_msi() {
+        for byte in [0x00, 0x02, 0x03, 0x05, 0xFF] {
             assert_eq!(
                 parse_gamepad_mode_reply(&reply(0x27, byte, 0)),
-                Err(ReplyError::UnknownMode(byte))
+                Err(ReplyError::UnsupportedMode(byte))
             );
         }
     }
@@ -186,8 +184,8 @@ mod tests {
             "reply to command 0x06, not to the mode read"
         );
         assert_eq!(
-            ReplyError::UnknownMode(0x03).to_string(),
-            "unknown mode byte 0x03"
+            ReplyError::UnsupportedMode(0x03).to_string(),
+            "unsupported mode byte 0x03"
         );
     }
 

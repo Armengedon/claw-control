@@ -2,23 +2,22 @@
 
 use std::fmt;
 
-/// Mode the controller can be in.
+/// Mode the controller can be in, as far as Claw Control is concerned.
 ///
-/// The bytes for each mode on the wire live in `crate::protocol`, backed by
-/// `docs/hid-protocol.md`.
+/// Only the two modes the Claw itself offers (MSI Center M, Start long-press).
+/// DInput exists in the protocol but is out of scope: see "Scope" in
+/// `docs/hid-protocol.md`. The bytes on the wire live in `crate::protocol`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ControllerMode {
-    /// Standard Xbox 360 controller (what almost every game and Moonlight expect).
+    /// Gamepad: standard Xbox 360 controller (what almost every game and Moonlight expect).
     XInput,
-    /// DirectInput, for older games.
-    DInput,
     /// Keyboard and mouse, to drive the desktop.
     Desktop,
 }
 
 impl ControllerMode {
     /// All modes, in the order they cycle through when pressing the MSI button.
-    pub const ALL: [ControllerMode; 3] = [Self::XInput, Self::DInput, Self::Desktop];
+    pub const ALL: [ControllerMode; 2] = [Self::XInput, Self::Desktop];
 
     /// Next mode in the cycle (wraps around to the first after the last).
     pub fn next(self) -> Self {
@@ -30,8 +29,7 @@ impl ControllerMode {
 impl fmt::Display for ControllerMode {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::XInput => "XInput",
-            Self::DInput => "DInput",
+            Self::XInput => "Gamepad",
             Self::Desktop => "Desktop",
         })
     }
@@ -42,20 +40,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn next_cycles_through_all_modes_and_wraps_around() {
-        let mut m = ControllerMode::XInput;
-        for expected in [
-            ControllerMode::DInput,
-            ControllerMode::Desktop,
-            ControllerMode::XInput,
-        ] {
-            m = m.next();
-            assert_eq!(m, expected);
-        }
+    fn next_toggles_between_the_two_modes() {
+        assert_eq!(ControllerMode::XInput.next(), ControllerMode::Desktop);
+        assert_eq!(ControllerMode::Desktop.next(), ControllerMode::XInput);
     }
 
     #[test]
     fn names_for_the_on_screen_notice() {
+        assert_eq!(ControllerMode::XInput.to_string(), "Gamepad");
         assert_eq!(ControllerMode::Desktop.to_string(), "Desktop");
     }
 }
