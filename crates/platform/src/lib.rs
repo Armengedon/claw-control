@@ -12,6 +12,7 @@
 
 pub mod buttons;
 pub mod notice;
+pub mod settings;
 
 use std::fmt;
 use std::time::Duration;

@@ -154,6 +154,28 @@ What this confirms:
 - No error reads during confirmation: the first read, after the 200 ms pause,
   already reports the new mode.
 
+**Tray app, 2026-11-29** (`claw-control.exe`, CI run
+[46316667314](https://github.com/Armengedon/claw-control/actions/runs/46316667314),
+commit `8991541`):
+
+- **With MSI Center M running:**
+  - Tray menu → Desktop / Gamepad: both switched, confirmed with `claw-probe`.
+    MSI Center M then showed its own "you are using … mode" overlay, but did
+    not switch the mode back.
+  - MSI button: Claw Control switched and showed its toast. Then MSI Center M
+    opened and **switched the controller back**. So the button cannot be used
+    while MSI Center M runs (phase 5).
+- **With MSI Center M's 14 user-session processes stopped** (the user's OK;
+  only the `MSIAPService` service left running, and nothing restarted):
+  - The MSI button toggled correctly both ways.
+  - Three quick presses gave exactly one switch and one toast.
+  - `MSI_Event` arrives without any MSI user process.
+- No USB re-enumeration during either test.
+- Quit from the tray menu ends the process.
+- The toast showed its sender as "Windows PowerShell"; fixed by registering
+  an AppUserModelID (see `crates/core/src/settings.rs`).
+- Not tested: the toast during a full-screen game.
+
 ## Packet format
 
 All configuration traffic is 64-byte packets on the vendor channel.
