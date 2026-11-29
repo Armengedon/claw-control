@@ -17,8 +17,7 @@ use std::thread;
 
 use claw_core::ControllerMode;
 use claw_core::buttons::MsiButton;
-use claw_core::notice::{NoticeEvent, notice_text};
-use claw_core::switch::{SwitchError, SwitchOutcome, Verdict};
+use claw_core::notice::{NoticeEvent, notice_for, notice_text};
 use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 use winit::application::ApplicationHandler;
@@ -77,19 +76,32 @@ fn spawn_worker(ui: EventLoopProxy<UiEvent>) -> Sender<Command> {
     thread::spawn(move || {
         let _ = ui.send_event(UiEvent::Mode(read_mode()));
         // `for … in rx` ends when every sender is dropped (app exit).
-        for command in rx {
+        for command in rx.iter() {
             let target = match command {
                 Command::SwitchTo(mode) => mode,
                 Command::Toggle => match read_mode() {
                     Some(mode) => mode.next(),
                     None => {
-                        notify(&NoticeEvent::Failed("Controller not found.".into()));
+                        notify(&NoticeEvent::controller_not_found());
                         continue;
                     }
                 },
             };
-            let event = switch(target);
-            notify(&event);
+            let result = claw_platform::switch_controller_mode(target);
+            notify(&notice_for(target, &result));
+            // Presses made while this switch ran are dropped, so a burst of
+            // presses gives one switch, not a flip-flop. Menu choices are kept.
+            let pending: Vec<Command> = rx.try_iter().collect();
+            let last_menu = pending.into_iter().rev().find_map(|c| match c {
+                Command::SwitchTo(mode) => Some(mode),
+                Command::Toggle => None,
+            });
+            if let Some(mode) = last_menu {
+                notify(&notice_for(
+                    mode,
+                    &claw_platform::switch_controller_mode(mode),
+                ));
+            }
             let _ = ui.send_event(UiEvent::Mode(read_mode()));
         }
     });
@@ -98,27 +110,6 @@ fn spawn_worker(ui: EventLoopProxy<UiEvent>) -> Sender<Command> {
 
 fn read_mode() -> Option<ControllerMode> {
     claw_platform::read_controller_mode().ok().map(|r| r.mode)
-}
-
-/// Runs one switch and turns the result into what the notice should say.
-fn switch(target: ControllerMode) -> NoticeEvent {
-    match claw_platform::switch_controller_mode(target) {
-        Err(SwitchError::Read(e)) => NoticeEvent::Failed(e.to_string()),
-        Err(SwitchError::Send(e)) => NoticeEvent::Failed(format!("Write failed: {e}")),
-        Ok(report) => match (report.outcome, report.confirmation) {
-            (SwitchOutcome::AlreadyInMode(r), _) => NoticeEvent::AlreadyIn(r.mode),
-            (SwitchOutcome::Sent { before }, Some(c)) => match c.verdict(&before) {
-                Verdict::Confirmed => NoticeEvent::Switched(target),
-                Verdict::MkeysChanged { .. } => {
-                    NoticeEvent::Failed("Switched, but M-key setting changed.".into())
-                }
-                Verdict::NotConfirmed => NoticeEvent::Failed("Switch not confirmed.".into()),
-            },
-            (SwitchOutcome::Sent { .. }, None) => {
-                NoticeEvent::Failed("Switch not confirmed.".into())
-            }
-        },
-    }
 }
 
 fn notify(event: &NoticeEvent) {
@@ -156,6 +147,13 @@ impl App {
             .with_icon(tray_icon_image())
             .build()
             .ok();
+        if self.tray.is_none() {
+            // Without an icon there is no Quit menu: better to not run at all.
+            notify(&NoticeEvent::Failed(
+                "Could not create the tray icon; Claw Control is closing.".into(),
+            ));
+            std::process::exit(1);
+        }
         self.items = Some(items);
     }
 }

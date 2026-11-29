@@ -20,7 +20,7 @@ use claw_core::ControllerMode;
 use claw_core::channel::{ConfigChannel, ReadModeError, read_mode};
 use claw_core::device::{HidCollectionInfo, is_config_collection};
 use claw_core::protocol::{ModeReport, PACKET_LEN};
-use claw_core::switch::{Confirmation, SwitchError, SwitchOutcome, confirm_mode, send_switch};
+use claw_core::switch::{SwitchError, SwitchOutcome, confirm_mode, send_switch};
 use hidapi::{HidApi, HidDevice, HidError};
 
 /// Why the configuration channel could not be used.
@@ -150,13 +150,8 @@ pub fn read_controller_mode() -> Result<ModeReport, ReadModeError<ChannelError>>
     read_mode(&mut channel)
 }
 
-/// Result of [`switch_controller_mode`]: what was done, and, if SWITCH_MODE
-/// was sent, every confirmation read that followed.
-#[derive(Debug)]
-pub struct SwitchReport {
-    pub outcome: SwitchOutcome,
-    pub confirmation: Option<Confirmation<ReadModeError<ChannelError>>>,
-}
+/// What [`switch_controller_mode`] returns on success.
+pub type SwitchReport = claw_core::switch::SwitchReport<ReadModeError<ChannelError>>;
 
 /// Switches the controller to `target` (gamepad ↔ Desktop only) and confirms.
 ///

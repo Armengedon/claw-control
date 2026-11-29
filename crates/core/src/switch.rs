@@ -86,6 +86,14 @@ pub struct Confirmation<E> {
     pub attempts: Vec<Attempt<E>>,
 }
 
+/// A whole switch: what [`send_switch`] did and, if SWITCH_MODE was sent,
+/// every confirmation read. `E` is the read error type of the platform.
+#[derive(Debug)]
+pub struct SwitchReport<E> {
+    pub outcome: SwitchOutcome,
+    pub confirmation: Option<Confirmation<E>>,
+}
+
 /// Reads the mode until it reports `target` or [`CONFIRM_TIMEOUT`] passes.
 pub fn confirm_mode<E>(
     target: ControllerMode,

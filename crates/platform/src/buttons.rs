@@ -1,4 +1,4 @@
-//! How the MSI button reaches Windows (phase 3b, measurement only).
+//! How the MSI button reaches Windows: WMI `MSI_Event` (listen only).
 //!
 //! Handheld Companion listens for the WMI class `MSI_Event` in `root\WMI`
 //! (event codes 41 and 88 on its Claw builds). This module only *listens*:
