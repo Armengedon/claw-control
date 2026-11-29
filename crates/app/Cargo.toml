@@ -4,6 +4,7 @@ description = "Claw Control: tray, on-screen notice and settings."
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 
 [dependencies]
 claw-core = { path = "../core" }

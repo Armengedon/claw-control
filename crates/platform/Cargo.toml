@@ -4,6 +4,7 @@ description = "Claw Control Windows adapters: HID, MSI button, USB reconnection,
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 
 [dependencies]
 # claw-core is added once there are adapters that use it (phase 2).

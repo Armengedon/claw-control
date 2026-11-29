@@ -4,6 +4,7 @@ description = "Claw Control pure logic: HID protocol, controller modes and notic
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 
 [dependencies]
 
