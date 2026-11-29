@@ -131,6 +131,12 @@ whose byte 4 is `0x27` (GAMEPAD_MODE_ACK). Then byte 5 is the mode and byte 6
 is the M-key function. Linux waits 25 ms for it. Sources: Linux (read and parse),
 HC (command values only).
 
+While waiting, any packet that is not a `0x27` reply is skipped, as Linux does
+(it ignores packets of the wrong size, other report IDs and other commands such
+as a stray `0x06` ACK). We also stop after 32 skipped packets so a flood can't
+keep us waiting. A `0x27` reply whose mode byte is not one we use is not
+skipped: the read fails at once.
+
 **SWITCH_MODE (`0x24`)**. Full packet:
 `0F 00 00 3C 24 <mode> <mkeys_function>` + 57 × `00`.
 
