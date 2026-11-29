@@ -94,7 +94,7 @@ and `cargo deny` on Linux (job `deny`).
 |---|---|---|---|
 | 1 | Tooling, repo, HID protocol study | Desktop PC | Done (`docs/hid-protocol.md`) |
 | 2 | Read the current controller mode, without changing anything | Claw | Done (`claw-probe`, 9/9 reads over 3 runs, both modes; `docs/hid-protocol.md` "Hardware results") |
-| 3 | Change the mode, then the lights | Claw | Pending |
+| 3 | Change the mode, then the lights | Claw | Mode switch done (`claw-probe switch`, both directions on the Claw); lights pending |
 | 4 | Update notices (MSI support API) | Desktop PC | Pending |
 | 5 | Remove MSI Center M from startup | Claw | Pending |
 
