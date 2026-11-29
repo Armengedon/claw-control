@@ -3,7 +3,7 @@
 //!
 //! Every byte here is backed by `docs/hid-protocol.md` (sections "Packet
 //! format" and "Commands"). Only the commands in "Used by Claw Control" may be
-//! built here, and SWITCH_MODE is still blocked by the "Send policy".
+//! built here: READ_GAMEPAD_MODE and SWITCH_MODE (verified, phase 3).
 
 use std::fmt;
 
@@ -24,6 +24,8 @@ const HEADER_TAIL: u8 = 0x3C;
 const CMD_READ_GAMEPAD_MODE: u8 = 0x26;
 /// GAMEPAD_MODE_ACK: the reply to READ_GAMEPAD_MODE.
 const CMD_GAMEPAD_MODE_ACK: u8 = 0x27;
+/// SWITCH_MODE: payload `[mode, mkeys_function]`.
+const CMD_SWITCH_MODE: u8 = 0x24;
 
 /// Mode bytes on the wire that Claw Control uses. `0x02` (DInput) and `0x03`
 /// ("MSI" mode) exist but are out of scope, so a reply with them is rejected.
@@ -105,6 +107,32 @@ pub fn parse_gamepad_mode_reply(packet: &[u8]) -> Result<ModeReport, ReplyError>
     })
 }
 
+/// The mode byte sent and received for each mode we support.
+fn mode_byte(mode: ControllerMode) -> u8 {
+    match mode {
+        ControllerMode::XInput => MODE_XINPUT,
+        ControllerMode::Desktop => MODE_DESKTOP,
+    }
+}
+
+/// The full SWITCH_MODE packet: `0F 00 00 3C 24 <mode> <mkeys>` + zeros.
+///
+/// `mkeys_function` must be the byte just read with READ_GAMEPAD_MODE (send
+/// policy); taking a [`ModeReport`] makes that the only way to get one.
+pub fn switch_mode_request(target: ControllerMode, current: &ModeReport) -> [u8; PACKET_LEN] {
+    let mut packet = [0u8; PACKET_LEN];
+    packet[..7].copy_from_slice(&[
+        OUTPUT_REPORT_ID,
+        0x00,
+        0x00,
+        HEADER_TAIL,
+        CMD_SWITCH_MODE,
+        mode_byte(target),
+        current.mkeys_function,
+    ]);
+    packet
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -114,6 +142,44 @@ mod tests {
         let mut p = [0u8; PACKET_LEN];
         p[..7].copy_from_slice(&[0x10, 0x00, 0x00, 0x3C, cmd, mode, mkeys]);
         p
+    }
+
+    #[test]
+    fn switch_requests_match_the_verified_bytes() {
+        // docs/hid-protocol.md, "Verification": hhd's CLAW_SET_XINPUT and
+        // CLAW_SET_DESKTOP, which use M-key byte 0x00 like our Claw.
+        let read = |mode| ModeReport {
+            mode,
+            mkeys_function: 0x00,
+        };
+        let to_gamepad =
+            switch_mode_request(ControllerMode::XInput, &read(ControllerMode::Desktop));
+        let to_desktop =
+            switch_mode_request(ControllerMode::Desktop, &read(ControllerMode::XInput));
+        assert_eq!(to_gamepad[..7], [0x0F, 0x00, 0x00, 0x3C, 0x24, 0x01, 0x00]);
+        assert_eq!(to_desktop[..7], [0x0F, 0x00, 0x00, 0x3C, 0x24, 0x04, 0x00]);
+        for p in [to_gamepad, to_desktop] {
+            assert!(p[7..].iter().all(|&b| b == 0), "padding must be zeros");
+        }
+    }
+
+    #[test]
+    fn switch_request_echoes_the_mkeys_byte_it_read() {
+        let read = ModeReport {
+            mode: ControllerMode::XInput,
+            mkeys_function: 0x02,
+        };
+        assert_eq!(switch_mode_request(ControllerMode::Desktop, &read)[6], 0x02);
+    }
+
+    #[test]
+    fn mode_bytes_round_trip_through_the_reply_parser() {
+        for mode in ControllerMode::ALL {
+            assert_eq!(
+                parse_gamepad_mode_reply(&reply(0x27, mode_byte(mode), 0)).map(|r| r.mode),
+                Ok(mode)
+            );
+        }
     }
 
     #[test]
