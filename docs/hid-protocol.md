@@ -29,9 +29,10 @@ The sources list one USB product ID per mode (Linux, HC, hhd):
   made in MSI Center M. In two later checks it did **not** change across several
   gamepad ↔ Desktop switches, made with MSI Center M and with a long press on
   Start. It also changed once with no probe and no known switch, most likely
-  sleep/resume. So switches made by the controller itself usually keep it on USB.
-  Whether *our* SWITCH_MODE does is a phase 3 check. `crates/platform` must work
-  either way.
+  sleep/resume. The one switch that did change it was made in MSI Center M,
+  which sends its command from the PC, the closest stand-in for our own
+  SWITCH_MODE. So **expect our SWITCH_MODE to drop the controller off USB**,
+  and check it in phase 3. `crates/platform` must work either way.
 - The PnP entries are identical in both modes (10 entries, same instance IDs).
   Desktop mode adds and removes no interfaces. It only changes which collections
   send input.
@@ -113,8 +114,12 @@ What this confirms:
 
 - The packet format, READ_GAMEPAD_MODE and the GAMEPAD_MODE_ACK layout work as
   documented. The reply arrives within the 25 ms wait.
-- The 64-byte output report goes out whole: no `ShortWrite`, so the
-  collection's `OutputReportByteLength` is at least 64.
+- No `ShortWrite` was seen. This does **not** prove all 64 bytes went out:
+  hidapi reports `0` bytes when the write finishes at once, and it cuts the
+  buffer to `OutputReportByteLength` before sending. The reply only proves the
+  controller got bytes 0–4. SWITCH_MODE also needs bytes 5–6; the phase 3 test
+  shows whether they arrive (the mode changes, and the M-key byte read back
+  afterwards is unchanged).
 - The config channel answers in Desktop mode too.
 - The mode byte is `0x01` in gamepad mode and `0x04` in Desktop mode, the same
   values as the sources.

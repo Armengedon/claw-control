@@ -113,8 +113,9 @@ impl ConfigChannel for HidConfigChannel {
     ///   *before* sending. If that length were under 64 the device would get a
     ///   truncated packet, and the `ShortWrite` check below only notices after
     ///   the fact. hidapi does not expose that length, so this cannot be checked
-    ///   up front without `unsafe`. The phase 2 test on the Claw shows whether
-    ///   a full 64 bytes go out (`ShortWrite` never appears).
+    ///   up front without `unsafe`. Phase 2 on the Claw: no `ShortWrite`, and
+    ///   the controller got at least bytes 0-4 (it answered). The full length
+    ///   is not directly verified; see "Hardware results" in the protocol doc.
     fn send(&mut self, packet: &[u8; PACKET_LEN]) -> Result<(), Self::Error> {
         match self.device.write(packet)? {
             0 => Ok(()),
