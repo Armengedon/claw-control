@@ -8,7 +8,7 @@ license.workspace = true
 
 [dependencies]
 claw-core = { path = "../core" }
-# claw-platform is added once the app uses the real HID (phase 2).
+claw-platform = { path = "../platform" }
 
 [lints]
 workspace = true

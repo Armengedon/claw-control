@@ -35,11 +35,14 @@ jobs:
       - name: Build release
         run: cargo build --release -p claw-control
 
-      - name: Upload the .exe
+      - name: Upload the .exe files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: claw-control
-          path: target/release/claw-control.exe
+          # claw-probe.exe: read-only hardware test for phase 2.
+          path: |
+            target/release/claw-control.exe
+            target/release/claw-probe.exe
 
   deny:
     # Dependency licenses, security advisories and sources (deny.toml).

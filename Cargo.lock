@@ -23,6 +23,7 @@ name = "claw-control"
 version = "0.1.0"
 dependencies = [
  "claw-core",
+ "claw-platform",
 ]
 
 [[package]]
