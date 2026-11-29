@@ -1,22 +1,6 @@
 {
   "permissions": {
     "ask": [
-      "Bash(gh pr merge:*)",
-      "Bash(gh repo delete:*)",
-      "Bash(gh repo edit:*)",
-      "Bash(gh api -X DELETE:*)",
-      "Bash(gh api --method DELETE:*)",
-      "Bash(git reset --hard:*)",
-      "Bash(git clean:*)",
-      "Bash(git branch -D:*)",
-      "Bash(rm -rf:*)",
-      "PowerShell(gh pr merge:*)",
-      "PowerShell(gh repo delete:*)",
-      "PowerShell(gh repo edit:*)",
-      "PowerShell(gh api -X DELETE:*)",
-      "PowerShell(git reset --hard:*)",
-      "PowerShell(git clean:*)",
-      "PowerShell(Remove-Item:*)",
       "Edit(**/CLAUDE.md)",
       "Write(**/CLAUDE.md)",
       "Edit(**/.claude/**)",
@@ -34,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-main.mjs\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.mjs\""
           }
         ]
       }

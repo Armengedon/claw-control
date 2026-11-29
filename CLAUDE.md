@@ -47,9 +47,11 @@ Skill `check`:
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+cargo deny check
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same on Windows.
+CI (`.github/workflows/ci.yml`) runs the first three on Windows (job `build`)
+and `cargo deny` on Linux (job `deny`).
 
 ## Workflow: always through a PR
 
@@ -59,12 +61,16 @@ CI (`.github/workflows/ci.yml`) runs the same on Windows.
 - Right after opening the PR, and after each new push to it: skill `review-pr`
   (independent review by a fresh subagent, posted on the PR). Fix blockers and
   important findings; anything left over stays visible in the PR for the user.
-- A hook (`.claude/hooks/protect-main.mjs`) blocks `git push` to `main` and
-  force pushes. If it blocks something, do not try to bypass it: ask the user.
-- `.claude/settings.json` makes Claude ask the user before merging PRs,
-  deleting things (`git reset --hard`, `git clean`, `rm -rf`, repo/branch
-  deletes) and editing the guardrails (`CLAUDE.md`, `.claude/`, workflows,
-  `deny.toml`). Never work around these prompts.
+- Guardrails, never work around them (no other spellings, scripts or tools to
+  get the same effect); if one gets in the way, ask the user:
+  - The hook `.claude/hooks/guard.mjs` (tests: `node .claude/hooks/guard.test.mjs`)
+    blocks `git push` to `main` and force pushes, and makes Claude ask the user
+    before merging PRs, destructive commands (`git reset --hard`, `git clean`,
+    recursive deletes in any spelling), deleting branches, tags, repos or
+    GitHub API resources, and shell writes to the guardrail files.
+  - `.claude/settings.json` makes Claude ask before editing the guardrail files
+    (`CLAUDE.md`, `.claude/`, workflows, `deny.toml`) with the Edit/Write tools.
+  - These are best-effort checks on the command text, not a sandbox.
 - CI job `deny` (`deny.toml`) rejects dependencies with known vulnerabilities,
   non-crates.io sources or licenses outside the allowlist. Do not widen the
   allowlist without the user's OK.

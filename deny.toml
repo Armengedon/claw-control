@@ -22,6 +22,14 @@ allow = [
   "Unicode-3.0",
 ]
 confidence-threshold = 0.9
+# Slint (planned UI toolkit) is "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0
+# OR LicenseRef-Slint-Software-3.0" and will fail this check when it is added.
+# Intended handling, only with the user's OK: allow the royalty-free license for
+# the slint* crates only, with a [[licenses.exceptions]] entry per crate, e.g.
+#   [[licenses.exceptions]]
+#   crate = "slint"
+#   allow = ["LicenseRef-Slint-Royalty-free-2.0"]
+# Do not add GPL-3.0 to the allowlist.
 # The allowlist is wider than what the current dependencies use.
 unused-allowed-license = "allow"
 
