@@ -1,0 +1,29 @@
+# Weekly dependency updates. Each update is a normal PR: CI, `deny` and the
+# user's merge apply as usual. Updates are grouped to keep the PR count low.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      cargo:
+        patterns: ["*"]
+        # Majors come as separate PRs so a breaking one does not hold back the rest.
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "deps"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
+        # Majors come as separate PRs so a breaking one does not hold back the rest.
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "ci"
