@@ -12,20 +12,26 @@ pub const PRODUCT_ID: u16 = 0x1901;
 /// Usage page and usage of the vendor configuration collection on `MI_01`.
 pub const CONFIG_USAGE_PAGE: u16 = 0xFFA0;
 pub const CONFIG_USAGE: u16 = 0x0001;
+/// USB interface number of the configuration collection (`MI_01`).
+pub const CONFIG_INTERFACE: i32 = 1;
 
 /// What Windows tells us about one HID collection.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HidCollectionInfo {
     pub vendor_id: u16,
     pub product_id: u16,
+    /// USB interface number (`MI_xx`); `-1` when Windows does not say.
+    pub interface_number: i32,
     pub usage_page: u16,
     pub usage: u16,
 }
 
-/// True only for the one collection the send policy allows us to write to.
+/// True only for the one collection the send policy allows us to write to:
+/// `MI_01`, `FFA0:0001`, on `VID_0DB0 PID_1901`.
 pub fn is_config_collection(info: &HidCollectionInfo) -> bool {
     info.vendor_id == VENDOR_ID
         && info.product_id == PRODUCT_ID
+        && info.interface_number == CONFIG_INTERFACE
         && info.usage_page == CONFIG_USAGE_PAGE
         && info.usage == CONFIG_USAGE
 }
@@ -37,9 +43,20 @@ mod tests {
     const CONFIG: HidCollectionInfo = HidCollectionInfo {
         vendor_id: 0x0DB0,
         product_id: 0x1901,
+        interface_number: 1,
         usage_page: 0xFFA0,
         usage: 0x0001,
     };
+
+    #[test]
+    fn rejects_the_right_usage_on_another_interface() {
+        for interface_number in [0, 2, -1] {
+            assert!(!is_config_collection(&HidCollectionInfo {
+                interface_number,
+                ..CONFIG
+            }));
+        }
+    }
 
     #[test]
     fn matches_the_measured_config_collection() {

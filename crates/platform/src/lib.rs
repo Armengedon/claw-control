@@ -57,14 +57,18 @@ impl From<HidError> for ChannelError {
 }
 
 /// The open configuration channel. Dropping it closes the handle.
-pub struct HidConfigChannel {
+///
+/// Private on purpose: `send` takes any 64 bytes, so the only way in from
+/// outside this crate is [`read_controller_mode`], which can send nothing but
+/// READ_GAMEPAD_MODE (send policy in `docs/hid-protocol.md`).
+struct HidConfigChannel {
     device: HidDevice,
 }
 
 impl HidConfigChannel {
     /// Finds and opens the configuration collection. Opens nothing else: per
     /// the send policy, no other collection is ever written to.
-    pub fn open() -> Result<Self, ChannelError> {
+    fn open() -> Result<Self, ChannelError> {
         let api = HidApi::new()?;
         let info = api
             .device_list()
@@ -72,6 +76,7 @@ impl HidConfigChannel {
                 is_config_collection(&HidCollectionInfo {
                     vendor_id: d.vendor_id(),
                     product_id: d.product_id(),
+                    interface_number: d.interface_number(),
                     usage_page: d.usage_page(),
                     usage: d.usage(),
                 })
@@ -99,13 +104,23 @@ impl ConfigChannel for HidConfigChannel {
         Err(ChannelError::DrainLimit)
     }
 
+    /// Byte 0 is the report ID (0x0F), which is what hidapi expects.
+    ///
+    /// Two quirks of hidapi's native Windows backend (2.6.7, `windows_native`):
+    /// - `write` returns `Ok(0)` when `WriteFile` completes at once. The whole
+    ///   report was sent; only the count is unknown. So `0` is success.
+    /// - It pads or cuts the buffer to the collection's `OutputReportByteLength`
+    ///   *before* sending. If that length were under 64 the device would get a
+    ///   truncated packet, and the `ShortWrite` check below only notices after
+    ///   the fact. hidapi does not expose that length, so this cannot be checked
+    ///   up front without `unsafe`. The phase 2 test on the Claw shows whether
+    ///   a full 64 bytes go out (`ShortWrite` never appears).
     fn send(&mut self, packet: &[u8; PACKET_LEN]) -> Result<(), Self::Error> {
-        // Byte 0 is the report ID (0x0F), which is what hidapi expects.
-        let written = self.device.write(packet)?;
-        if written < PACKET_LEN {
-            return Err(ChannelError::ShortWrite(written));
+        match self.device.write(packet)? {
+            0 => Ok(()),
+            n if n < PACKET_LEN => Err(ChannelError::ShortWrite(n)),
+            _ => Ok(()),
         }
-        Ok(())
     }
 
     fn receive(&mut self, buf: &mut [u8], timeout: Duration) -> Result<usize, Self::Error> {
