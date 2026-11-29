@@ -3,9 +3,10 @@
 How Claw Control talks to the controller. Everything here is described in our
 own words from the sources below; no code is copied, it is reimplemented.
 
-Status: studied from sources (phase 1). Nothing here has been sent to the real
-controller yet. Items marked **(to confirm on the Claw, phase N)** are checked on
-the hardware in that phase.
+Status: studied from sources (phase 1), plus a read-only device listing done on
+our Claw on 2026-11-29. Where the two disagree, the measurement wins (see
+"Device"). Nothing has been sent to the controller yet. Items marked **(to
+confirm on the Claw, phase N)** are checked on the hardware in that phase.
 
 ## Device
 
@@ -22,8 +23,9 @@ The sources list one USB product ID per mode (Linux, HC, hhd):
 `bcdDevice` `0x0230`, so the new RAM layout). These results come from
 `Get-PnpDevice` on `VID_0DB0`, switching with MSI Center M:
 
-- Switching XInput → Desktop re-enumerates the controller, but it comes back
-  as `PID_1901 REV_0230`, the same as before.
+- Switching XInput → Desktop re-enumerates the controller. The evidence is that
+  the device's `LastArrivalDate` PnP property changed to the time of the switch.
+  It comes back as `PID_1901 REV_0230`, the same as before.
 - The PnP entries are identical in both modes (10 entries, same instance IDs).
   Desktop mode adds and removes no interfaces. It only changes which collections
   send input.
@@ -51,12 +53,26 @@ Linux identifies the same channel by its USB IN endpoint: `0x83` in XInput,
 
 **Desktop mode on our Claw:** the controller stays at `PID_1901`, and the
 `FFA0:0001` collection on `MI_01` is still there. That matches the HC filter for
-`0x1901`, so the config channel is the same one as in XInput mode. Whether it
-**answers** commands in Desktop mode is **(to confirm on the Claw, phase 2)**.
-Until then, nothing is sent while the controller is in Desktop mode.
+`0x1901`, so this is presumably the same config channel as in XInput mode.
+Whether it **answers** commands in Desktop mode is **(to confirm on the Claw,
+phase 2)**.
 
 **DInput mode** (PID `0x1902`, usage `FFF0:0040` per HC) has not been checked on
-our Claw. Nothing is sent in DInput mode until it has been.
+our Claw. Before the first phase 2 test, list its PID and HID collections with
+Device Manager or `Get-PnpDevice`, read only, the same way as for Desktop mode,
+and record the result here.
+
+## Send policy
+
+The mode cannot be known before asking the controller, so the rules depend on
+the command, not on the mode:
+
+- **READ_GAMEPAD_MODE (`0x26`)** may be sent in any mode, but only to the
+  `MI_01` `FFA0:0001` collection of `VID_0DB0 PID_1901`. It only reads.
+  If that collection is not there, nothing is sent.
+- **SWITCH_MODE (`0x24`)** and every other command that writes stay blocked
+  until `0x26` has been seen to get a valid reply on our Claw in every mode the
+  switch would start from. For Desktop and DInput that happens in phase 2.
 
 The controller firmware version is the USB `bcdDevice` field. It decides the
 MCU RAM addresses for RGB and M-key data (old layout before `0x0166` on 1.x and
