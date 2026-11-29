@@ -18,9 +18,8 @@ with an on-screen notice, RGB lights per mode, and update notices.
 
 ## Language
 
-- **Everything in the repo is in English**: code, comments, docs, skills,
-  commit messages, branch names, PR titles and descriptions.
-- **Talk to the user in Spanish** (chat replies and test instructions).
+- **Everything is in English**: code, comments, docs, skills,
+  commit messages, branch names, PR titles and descriptions, and chat replies.
 
 ## Where each thing happens
 
