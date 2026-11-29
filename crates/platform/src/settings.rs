@@ -1,26 +1,16 @@
-//! Per-user Windows settings: the toast sender identity and "start with
-//! Windows". Only `HKCU` is touched, so no admin rights are needed and the
-//! user can undo everything (Settings → Apps → Startup, or deleting the keys).
-//! Names and values come from `claw_core::settings`.
+//! Per-user Windows setting "start with Windows". Only `HKCU` is touched, so
+//! no admin rights are needed and the user can undo it (Settings → Apps →
+//! Startup). Names and values come from `claw_core::settings`.
 //!
-//! Undo: untick "Start with Windows" before deleting Claw Control. The toast
-//! key (`Software\Classes\AppUserModelId\ClawControl.Tray`) is harmless if
-//! left, and can be deleted by hand.
+//! Undo: untick "Start with Windows" before deleting Claw Control. v0.2.0
+//! also wrote `HKCU\Software\Classes\AppUserModelId\ClawControl.Tray`; it is
+//! unused now and can be deleted by hand.
 
 use std::io;
 
-use claw_core::settings::{DISPLAY_NAME, RUN_KEY, app_id_key, run_command, same_run_command};
+use claw_core::settings::{DISPLAY_NAME, RUN_KEY, run_command, same_run_command};
 use winreg::RegKey;
 use winreg::enums::HKEY_CURRENT_USER;
-
-/// Registers `claw_core::settings::APP_ID` so toasts show "Claw Control". Idempotent: running it
-/// again just rewrites the same value.
-pub fn register_toast_sender() -> io::Result<()> {
-    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    let (key, _) = hkcu.create_subkey(app_id_key())?;
-    key.set_value("DisplayName", &DISPLAY_NAME)?;
-    Ok(())
-}
 
 /// The command that starts this very executable.
 fn current_run_command() -> io::Result<String> {

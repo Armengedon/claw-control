@@ -5,18 +5,17 @@
 //! `unsafe`: `notify-rust` uses the WinRT toast API through safe bindings.
 //!
 //! Known limits: Windows decides how long a toast stays (it ignores custom
-//! timeouts), and Focus Assist may hold toasts back during full-screen games
-//! (to check on the Claw).
+//! timeouts). The sender shows as "Windows PowerShell": a custom app id makes
+//! Windows drop the toast unless a Start-menu shortcut carries that id
+//! (seen on the Claw in v0.2.0), and creating one needs `unsafe` COM calls,
+//! which the project forbids. Focus Assist may hold toasts back during
+//! full-screen games (to check on the Claw).
 
 use notify_rust::Notification;
 
 /// Shows a short toast. Failures are returned, not fatal: a missing notice
 /// must never stop a mode switch.
 pub fn show_notice(title: &str, body: &str) -> Result<(), notify_rust::error::Error> {
-    Notification::new()
-        .app_id(claw_core::settings::APP_ID)
-        .summary(title)
-        .body(body)
-        .show()?;
+    Notification::new().summary(title).body(body).show()?;
     Ok(())
 }

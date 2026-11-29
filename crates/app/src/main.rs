@@ -41,10 +41,6 @@ enum UiEvent {
 }
 
 fn main() {
-    // So toasts say "Claw Control"; per-user registry only. A failure just
-    // leaves the default sender name.
-    let _ = claw_platform::settings::register_toast_sender();
-
     let event_loop = EventLoop::<UiEvent>::with_user_event()
         .build()
         .expect("cannot start the event loop");
