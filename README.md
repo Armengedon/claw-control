@@ -1,13 +1,32 @@
 # Claw Control
 
-Lightweight Windows app that replaces the MSI Center M features that actually
-get used on the MSI Claw 8 AI+ A2VM:
+[![CI](https://github.com/Armengedon/claw-control/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Armengedon/claw-control/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/Armengedon/claw-control)](LICENSE)
+![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078D6)
+![Rust 2024](https://img.shields.io/badge/rust-2024_edition-orange?logo=rust)
+![Status: early development](https://img.shields.io/badge/status-early_development-yellow)
 
-1. Switch the controller mode instantly (XInput / DInput / desktop) with an on-screen notice.
-2. RGB lights per mode.
-3. Update notices for BIOS, ME firmware, drivers and MSI Center M.
+Lightweight Windows tray app that replaces the MSI Center M features that
+actually get used on the **MSI Claw 8 AI+ A2VM**:
+
+- **Controller mode switching** (XInput / DInput / desktop) from the MSI button,
+  with an on-screen notice that never steals focus from games or Moonlight.
+- **RGB lights** per mode.
+- **Update notices** for BIOS, ME firmware, drivers and MSI Center M.
 
 The controller firmware is **never** touched: that stays with MSI Center M.
+
+## Status
+
+Early development: there is no usable release yet.
+
+| Phase | What | Status |
+|---|---|---|
+| 1 | Tooling, repo, HID protocol study | In progress |
+| 2 | Read the current controller mode | Planned |
+| 3 | Change the mode, then the lights | Planned |
+| 4 | Update notices (MSI support API) | Planned |
+| 5 | Remove MSI Center M from startup | Planned |
 
 ## Layout
 
@@ -18,19 +37,34 @@ crates/app       Executable: tray, on-screen notice and settings (Slint)
 docs/            HID protocol and notes
 ```
 
-## Development
+## Building
+
+Requires Windows and a stable [Rust toolchain](https://rustup.rs).
 
 ```powershell
 cargo test --workspace     # tests
 cargo run -p claw-control  # run in debug mode
 ```
 
-GitHub Actions builds `claw-control.exe` on every push to `main`.
+CI builds `claw-control.exe` on every push to `main`; it is attached to each
+[CI run](https://github.com/Armengedon/claw-control/actions/workflows/ci.yml)
+as the `claw-control` artifact.
+
+## Contributing
+
+This is a personal project and does not accept outside contributions for now.
 
 ## Credits
 
-The controller protocol has been studied from open-source projects; see
+The controller protocol is studied from open-source projects and reimplemented,
+never copied; sources and their licenses are listed in
 [docs/hid-protocol.md](docs/hid-protocol.md).
+
+## Disclaimer
+
+Claw Control is an unofficial project, not affiliated with or endorsed by MSI.
+"MSI", "Claw" and "MSI Center" are trademarks of their respective owners.
+It talks to the controller over USB HID; use it at your own risk.
 
 ## License
 
