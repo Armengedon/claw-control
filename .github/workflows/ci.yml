@@ -41,7 +41,8 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: claw-control
-          # claw-probe.exe: read-only hardware test for phase 2.
+          # claw-probe.exe: hardware test tool; reads the mode and, with
+          # `claw-probe switch`, changes it (sends HID writes).
           path: |
             target/release/claw-control.exe
             target/release/claw-probe.exe

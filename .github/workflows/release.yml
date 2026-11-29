@@ -11,18 +11,15 @@ on:
 permissions:
   contents: read
 
-jobs:
-  ci:
-    # The full CI (fmt, clippy, tests, deny); its `build` job uploads the .exe files.
-    uses: ./.github/workflows/ci.yml
+# One run per tag at a time; a second push of the same tag waits.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
-  publish:
-    needs: ci
+jobs:
+  check-tag:
+    # Cheap checks first, so a wrong tag fails before the full Windows build.
     runs-on: ubuntu-latest
-    permissions:
-      contents: write # create the GitHub release
-      id-token: write # sign the build attestation
-      attestations: write # store the build attestation
     env:
       TAG: ${{ github.ref_name }}
     steps:
@@ -39,6 +36,25 @@ jobs:
           version=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
           [ "$TAG" = "v$version" ] \
             || { echo "::error::tag $TAG does not match Cargo.toml version $version"; exit 1; }
+
+  ci:
+    needs: check-tag
+    # The full CI (fmt, clippy, tests, deny); its `build` job uploads the .exe files.
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the GitHub release
+      id-token: write # sign the build attestation
+      attestations: write # store the build attestation
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -67,7 +83,13 @@ jobs:
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
+          # On a re-run the release already exists: replace its files instead.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP_NAME" SHA256SUMS.txt --clobber
+            exit 0
+          fi
           prerelease=""
           case "$TAG" in v0.*|*-*) prerelease="--prerelease" ;; esac
           gh release create "$TAG" "$ZIP_NAME" SHA256SUMS.txt \
