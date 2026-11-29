@@ -58,9 +58,10 @@ and `cargo deny` on Linux (job `deny`).
 - `main` is protected: no direct pushes. Every change goes on its own branch
   (`feat/…`, `fix/…`, `chore/…`, `docs/…`) from an up-to-date `main`.
 - Before opening the PR: skill `check` green.
-- Right after opening the PR, and after each new push to it: skill `review-pr`
-  (independent review by a fresh subagent, posted on the PR). Fix blockers and
-  important findings; anything left over stays visible in the PR for the user.
+- Right after opening the PR: skill `review-pr`, **once per PR** (independent
+  review by a fresh subagent, posted on the PR). Fix blockers and important
+  findings; anything left over stays visible in the PR for the user. Do not
+  re-run the review after the fixes unless the user asks.
 - Guardrails, never work around them (no other spellings, scripts or tools to
   get the same effect); if one gets in the way, ask the user:
   - The hook `.claude/hooks/guard.mjs` (tests: `node .claude/hooks/guard.test.mjs`)
