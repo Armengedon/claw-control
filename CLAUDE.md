@@ -47,7 +47,11 @@ El CI (`.github/workflows/ci.yml`) ejecuta lo mismo en Windows.
 
 - `main` está protegida: nada de push directo. Cada cambio va en su rama
   (`feat/…`, `fix/…`, `chore/…`, `docs/…`) desde `main` actualizada.
-- Antes de abrir el PR: skill `check` en verde.
+- Antes de abrir el PR: skill `check` en verde y una revisión del diff con
+  `/code-review` (o la skill `review` de OMC). Arreglar lo importante; lo que
+  quede, anotarlo en la descripción del PR.
+- Un hook (`.claude/hooks/proteger-main.mjs`) bloquea `git push` a `main` y los
+  push forzados. Si lo bloquea, no intentar saltarlo: preguntar al usuario.
 - Un PR por cambio, pequeño. Título y descripción en español: qué y por qué.
 - Se fusiona solo con el CI en verde, y **lo fusiona el usuario**, no Claude.
 - Tras fusionar: volver a `main`, `git pull` y borrar la rama local.
