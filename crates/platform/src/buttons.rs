@@ -19,6 +19,10 @@ pub type RawMsiEvent = Result<HashMap<String, Variant>, WMIError>;
 /// Blocks, calling `on_event` for every `MSI_Event`, until it returns
 /// `ControlFlow::Break(())`. Fails only if the subscription itself fails.
 ///
+/// One subscription only: if the stream ends or the subscription fails (e.g.
+/// the WMI provider restarts), this returns and the caller must subscribe
+/// again. The future tray app will do that in its own retry loop.
+///
 /// A callback rather than a returned iterator: the event stream borrows the
 /// WMI connection, so the connection must live in this function's scope for
 /// as long as events are read (Rust's borrow checker enforces exactly that).

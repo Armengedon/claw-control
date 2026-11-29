@@ -150,6 +150,9 @@ fn buttons_test() -> bool {
         "Press each button (MSI, Quick Settings, ...) once, slowly, and note which \
          you pressed. Stops after {BUTTON_EVENTS} events; Ctrl+C to quit early."
     );
+    println!(
+        "Waiting for events... If nothing appears after pressing a button, no MSI_Event reached Windows: say so and press Ctrl+C."
+    );
     let start = std::time::Instant::now();
     let mut seen = 0;
     let result = claw_platform::buttons::watch_msi_events(|event| {
