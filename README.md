@@ -46,9 +46,10 @@ cargo test --workspace     # tests
 cargo run -p claw-control  # run in debug mode
 ```
 
-CI builds `claw-control.exe` on every push to `main`; it is attached to each
-[CI run](https://github.com/Armengedon/claw-control/actions/workflows/ci.yml)
-as the `claw-control` artifact.
+CI builds `claw-control.exe` on every push to `main`. Until there is a release,
+download it as the `claw-control` artifact of the
+[latest CI run on `main`](https://github.com/Armengedon/claw-control/actions/workflows/ci.yml?query=branch%3Amain)
+(GitHub deletes artifacts after 90 days).
 
 ## Contributing
 
@@ -57,8 +58,8 @@ This is a personal project and does not accept outside contributions for now.
 ## Credits
 
 The controller protocol is studied from open-source projects and reimplemented,
-never copied; sources and their licenses are listed in
-[docs/hid-protocol.md](docs/hid-protocol.md).
+never copied; sources are tracked in
+[docs/hid-protocol.md](docs/hid-protocol.md) (licenses still being confirmed).
 
 ## Disclaimer
 
