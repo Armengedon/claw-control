@@ -1,4 +1,4 @@
-//! How the MSI button reaches Windows (phase 3b, measurement only).
+//! How the MSI button reaches Windows: WMI `MSI_Event` (listen only).
 //!
 //! Handheld Companion listens for the WMI class `MSI_Event` in `root\WMI`
 //! (event codes 41 and 88 on its Claw builds). This module only *listens*:
@@ -6,8 +6,31 @@
 
 use std::collections::HashMap;
 use std::ops::ControlFlow;
+use std::time::Duration;
 
+use claw_core::buttons::{MsiButton, decode_msi_event};
 use wmi::{Variant, WMIConnection, WMIError};
+
+/// Pause before subscribing again after the WMI subscription ends or fails.
+const RESUBSCRIBE_DELAY: Duration = Duration::from_secs(5);
+
+/// Calls `on_button` for every decoded front-button press, forever.
+/// Re-subscribes after any failure, so a restarted WMI provider is survived.
+pub fn watch_buttons_forever(mut on_button: impl FnMut(MsiButton)) -> ! {
+    loop {
+        // Errors and the end of a subscription both lead to a retry.
+        let _ = watch_msi_events(|event| {
+            if let Ok(props) = event
+                && let Some(Variant::UI4(code)) = props.get("MSIEvt")
+                && let Some(button) = decode_msi_event(*code)
+            {
+                on_button(button);
+            }
+            ControlFlow::Continue(())
+        });
+        std::thread::sleep(RESUBSCRIBE_DELAY);
+    }
+}
 
 /// The WMI namespace and event class MSI's firmware raises events in.
 const NAMESPACE: &str = "root\\WMI";
@@ -21,7 +44,7 @@ pub type RawMsiEvent = Result<HashMap<String, Variant>, WMIError>;
 ///
 /// One subscription only: if the stream ends or the subscription fails (e.g.
 /// the WMI provider restarts), this returns and the caller must subscribe
-/// again. The future tray app will do that in its own retry loop.
+/// again; `watch_buttons_forever` does that.
 ///
 /// A callback rather than a returned iterator: the event stream borrows the
 /// WMI connection, so the connection must live in this function's scope for
