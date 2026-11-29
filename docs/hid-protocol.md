@@ -4,7 +4,8 @@ How Claw Control talks to the controller. Everything here is described in our
 own words from the sources below; no code is copied, it is reimplemented.
 
 Status: studied from sources (phase 1). Nothing here has been sent to the real
-controller yet. Items marked **(to confirm on the Claw)** are checked in phase 2.
+controller yet. Items marked **(to confirm on the Claw, phase N)** are checked on
+the hardware in that phase.
 
 ## Device
 
@@ -14,7 +15,7 @@ The USB product ID changes with the controller mode (source: Linux, HC, hhd):
 |---|---|---|
 | `0x1901` | XInput | Default mode |
 | `0x1902` | DInput | |
-| `0x1903` | Desktop | Linux calls it `DESKTOP`, HC calls it `TESTING` **(to confirm on the Claw)** |
+| `0x1903` | Desktop | Linux calls it `DESKTOP`, HC calls it `TESTING` **(to confirm on the Claw, phase 2)** |
 | `0x1904` | BIOS | Linux only; never switched to by us |
 
 All share `VID_0DB0`. Interfaces in XInput mode:
@@ -34,6 +35,15 @@ The configuration collection is found by HID usage page / usage (source: HC):
 
 Linux identifies the same channel by its USB IN endpoint: `0x83` in XInput,
 `0x82` in DInput.
+
+**Desktop mode (`0x1903`) has no source for the config channel.** Linux
+recognizes the PID but only opens a config channel on endpoint `0x82` or `0x83`.
+HC has no usage filter for it, and hhd does not cover it either. No source gives
+the interface layout of the DInput or Desktop modes either. Until the Desktop-mode
+HID collections are listed on the Claw (read only, phase 2) and documented here,
+**Claw Control does not send anything while the controller is in Desktop mode**.
+That includes switching out of it. The user switches back with the MSI button
+or MSI Center M.
 
 The controller firmware version is the USB `bcdDevice` field. It decides the
 MCU RAM addresses for RGB and M-key data (old layout before `0x0166` on 1.x and
@@ -89,10 +99,14 @@ HC (command values only).
   The sources disagree on what the values mean (Linux: 0 macro, 1 disabled,
   2 combo; HC: 0 macro, 1 combination; hhd always sends 0). Linux does exactly
   this: it keeps the last value the controller reported.
+- **If the read fails, the switch is aborted.** A read fails when no `0x27`
+  reply arrives within 25 ms, or when the reply fails the checks in "Packet
+  format", or when the mode byte is not `0x01`, `0x02` or `0x04`. There is no
+  default M-key value: any default would be one the sources disagree on.
 - The controller drops off USB and comes back with the PID of the new mode. A
   plain ACK may or may not arrive first, so Linux does not wait for one. The
   only reply it handles is a short "orphan" ACK, with a 25 ms grace period
-  before the next command. **(to confirm on the Claw)**
+  before the next command. **(to confirm on the Claw, phase 3)**
 - No RESET is needed after the switch: Linux, HC and hhd send SWITCH_MODE
   alone.
 
@@ -128,16 +142,55 @@ decision by the user:
 
 Each was read at the commit shown. Studied only, nothing copied.
 
-| Project | Files | Commit | License | What it provided |
+| Project | Files | Commit (date) | License | What it provided |
 |---|---|---|---|---|
 | Linux kernel `hid-msi` driver (Zhouwang Huang, Denis Benato, Valve) | `drivers/hid/hid-msi.c`, `drivers/hid/hid-ids.h` | `4dd10fbb` (2026-11-06) | GPL-2.0-or-later | Packet format, read/switch mode flow, ACK handling, PIDs, firmware-version layouts. **Primary source.** |
-| Handheld Daemon (hhd) | `src/hhd/device/claw/base.py` | `1f21679f` | LGPL-2.1 | Mode bytes, PIDs, vendor usages, SYNC_TO_ROM use |
-| Handheld Companion (Valkirie) | `HandheldCompanion/Devices/MSI/ClawA1M.cs` | `51ede17c` | CC BY-NC-SA 4.0 (`LICENSE.md`) | Full command list, Windows HID usage page/usage per PID |
-| InputPlumber (ShadowBlip) | `src/drivers/msi_claw/*` | `ed1cbcbe` | GPL-3.0 | Gamepad input and rumble reports only; no config commands |
+| Handheld Daemon (hhd) | `src/hhd/device/claw/base.py` | `1f21679f` (2026-10-16) | LGPL-2.1 | Mode bytes, PIDs, vendor usages, SYNC_TO_ROM use |
+| Handheld Companion (Valkirie) | `HandheldCompanion/Devices/MSI/ClawA1M.cs` | `51ede17c` (2026-09-24) | CC BY-NC-SA 4.0 (`LICENSE.md`) | Full command list, Windows HID usage page/usage per PID |
+| InputPlumber (ShadowBlip) | `src/drivers/msi_claw/*` | `ed1cbcbe` (2026-11-05) | GPL-3.0 | Gamepad input and rumble reports only; no config commands |
 
-Links: <https://github.com/torvalds/linux/blob/master/drivers/hid/hid-msi.c>,
-<https://github.com/hhd-dev/hhd>, <https://github.com/Valkirie/HandheldCompanion>,
-<https://github.com/ShadowBlip/InputPlumber>.
+### Where each fact is (permalinks at the commits above)
+
+Linux `hid-msi.c` (`L` = line):
+
+- Report IDs, packet size and config endpoints:
+  [L39-L45](https://github.com/torvalds/linux/blob/4dd10fbbeb9c33709edc89916e19c03c780a0751/drivers/hid/hid-msi.c#L39-L45)
+- Command and mode values:
+  [L53-L76](https://github.com/torvalds/linux/blob/4dd10fbbeb9c33709edc89916e19c03c780a0751/drivers/hid/hid-msi.c#L53-L76)
+- Packet layout (`claw_command_report`):
+  [L282-L288](https://github.com/torvalds/linux/blob/4dd10fbbeb9c33709edc89916e19c03c780a0751/drivers/hid/hid-msi.c#L282-L288)
+- Parsing the `0x27` reply:
+  [L390-L404](https://github.com/torvalds/linux/blob/4dd10fbbeb9c33709edc89916e19c03c780a0751/drivers/hid/hid-msi.c#L390-L404)
+- Reply checks and ACK handling:
+  [L489-L551](https://github.com/torvalds/linux/blob/4dd10fbbeb9c33709edc89916e19c03c780a0751/drivers/hid/hid-msi.c#L489-L551)
+- Output header and send, orphan ACK:
+  [L565-L645](https://github.com/torvalds/linux/blob/4dd10fbbeb9c33709edc89916e19c03c780a0751/drivers/hid/hid-msi.c#L565-L645)
+- SWITCH_MODE payload:
+  [L656-L678](https://github.com/torvalds/linux/blob/4dd10fbbeb9c33709edc89916e19c03c780a0751/drivers/hid/hid-msi.c#L656-L678)
+- READ_GAMEPAD_MODE with a 25 ms wait:
+  [L722](https://github.com/torvalds/linux/blob/4dd10fbbeb9c33709edc89916e19c03c780a0751/drivers/hid/hid-msi.c#L722)
+- Firmware-version layouts:
+  [L1796-L1823](https://github.com/torvalds/linux/blob/4dd10fbbeb9c33709edc89916e19c03c780a0751/drivers/hid/hid-msi.c#L1796-L1823)
+- Config channel only on endpoints `0x82`/`0x83`:
+  [`msi_probe`](https://github.com/torvalds/linux/blob/4dd10fbbeb9c33709edc89916e19c03c780a0751/drivers/hid/hid-msi.c),
+  the `ep ==` check
+
+Linux `hid-ids.h`: the PIDs are under `USB_VENDOR_ID_MSI_2`
+(`USB_DEVICE_ID_MSI_CLAW_*`), file at the same commit.
+
+hhd `base.py`: [mode packets and PIDs, L38-L46](https://github.com/hhd-dev/hhd/blob/1f21679fda513969c602c8ed90f1bddcd358196c/src/hhd/device/claw/base.py#L38-L46).
+
+HC `ClawA1M.cs`:
+
+- Mode and command enums:
+  [L39-L84](https://github.com/Valkirie/HandheldCompanion/blob/51ede17ce0a6b2919acf1722c5a5b76da60b4c1d/HandheldCompanion/Devices/MSI/ClawA1M.cs#L39-L84)
+- PIDs and usage filters:
+  [L135-L137, L181-L186](https://github.com/Valkirie/HandheldCompanion/blob/51ede17ce0a6b2919acf1722c5a5b76da60b4c1d/HandheldCompanion/Devices/MSI/ClawA1M.cs#L135-L186)
+- SwitchMode packet:
+  [L482-L502](https://github.com/Valkirie/HandheldCompanion/blob/51ede17ce0a6b2919acf1722c5a5b76da60b4c1d/HandheldCompanion/Devices/MSI/ClawA1M.cs#L482-L502)
+
+InputPlumber:
+[`src/drivers/msi_claw`](https://github.com/ShadowBlip/InputPlumber/tree/ed1cbcbe3fdfd20b35cc1687234e1de8dda15cab/src/drivers/msi_claw).
 
 ## Rules
 
