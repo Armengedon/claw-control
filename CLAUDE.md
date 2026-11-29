@@ -1,8 +1,8 @@
 # Claw Control — instructions for Claude
 
 Windows tray app, in Rust, that replaces MSI Center M on an
-MSI Claw 8 AI+ A2VM: switch the controller mode (XInput / DInput / desktop)
-with an on-screen notice, RGB lights per mode, and update notices.
+MSI Claw 8 AI+ A2VM: switch the controller mode (gamepad/XInput ↔ desktop;
+DInput is out of scope) with an on-screen notice, RGB lights per mode, and update notices.
 
 ## Rules that are never broken
 
@@ -13,8 +13,9 @@ with an on-screen notice, RGB lights per mode, and update notices.
 - Do not copy code from other projects: study and reimplement. Record the
   license and credit of each source in `docs/hid-protocol.md`.
 - Do not interfere with Moonlight: the on-screen notice never steals focus.
-- Switching mode causes a USB disconnect and re-enumeration: all code in
-  `platform` must tolerate the device disappearing and coming back.
+- Switching mode may cause a USB disconnect and re-enumeration (not always seen
+  on our Claw): all code in `platform` must tolerate the device disappearing and
+  coming back, and also staying connected.
 
 ## Language
 

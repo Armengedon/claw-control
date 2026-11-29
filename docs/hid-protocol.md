@@ -15,7 +15,7 @@ The sources list one USB product ID per mode (Linux, HC, hhd):
 | PID | Mode in the sources | Seen on our Claw |
 |---|---|---|
 | `0x1901` | XInput | Yes, in XInput **and** Desktop mode |
-| `0x1902` | DInput | Not checked yet |
+| `0x1902` | DInput | **Never**; DInput is not offered on our Claw (see "Scope") |
 | `0x1903` | Desktop (Linux) / `TESTING` (HC) | **Never**, not even as a non-present device |
 | `0x1904` | BIOS (Linux only) | Never switched to by us |
 
@@ -23,9 +23,12 @@ The sources list one USB product ID per mode (Linux, HC, hhd):
 `bcdDevice` `0x0230`, so the new RAM layout). These results come from
 `Get-PnpDevice` on `VID_0DB0`, switching with MSI Center M:
 
-- Switching XInput → Desktop re-enumerates the controller. The evidence is that
-  the device's `LastArrivalDate` PnP property changed to the time of the switch.
-  It comes back as `PID_1901 REV_0230`, the same as before.
+- The controller stays `PID_1901 REV_0230` in both modes.
+- Re-enumeration is **inconsistent**. In the first check, `LastArrivalDate`
+  changed after a switch made in MSI Center M. In a second check, after several
+  gamepad ↔ Desktop switches (MSI Center M and a long press on Start), it stayed
+  at the same value. So a switch may or may not drop the controller off USB, and
+  `crates/platform` must work either way.
 - The PnP entries are identical in both modes (10 entries, same instance IDs).
   Desktop mode adds and removes no interfaces. It only changes which collections
   send input.
@@ -57,10 +60,15 @@ Linux identifies the same channel by its USB IN endpoint: `0x83` in XInput,
 Whether it **answers** commands in Desktop mode is **(to confirm on the Claw,
 phase 2)**.
 
-**DInput mode** (PID `0x1902`, usage `FFF0:0040` per HC) has not been checked on
-our Claw. Before the first phase 2 test, list its PID and HID collections with
-Device Manager or `Get-PnpDevice`, read only, the same way as for Desktop mode,
-and record the result here.
+## Scope
+
+On our Claw, MSI Center M offers only two modes, "Modo Panel de mandos"
+(gamepad) and "Modo Escritorio" (Desktop), and a long press on Start toggles
+between them. DInput (`0x02`) can only be reached with a SWITCH_MODE write, so it
+has never been tested here. **Claw Control supports only gamepad (`0x01`,
+XInput) and Desktop (`0x04`).** It never sends `0x02` or `0x03`, and it treats a
+reply that reports either one as a failed read. The DInput rows in this file
+are source notes only.
 
 ## Send policy
 
@@ -71,8 +79,8 @@ the command, not on the mode:
   `MI_01` `FFA0:0001` collection of `VID_0DB0 PID_1901`. It only reads.
   If that collection is not there, nothing is sent.
 - **SWITCH_MODE (`0x24`)** and every other command that writes stay blocked
-  until `0x26` has been seen to get a valid reply on our Claw in every mode the
-  switch would start from. For Desktop and DInput that happens in phase 2.
+  until `0x26` has been seen to get a valid reply on our Claw in both gamepad
+  and Desktop mode (phase 2).
 
 The controller firmware version is the USB `bcdDevice` field. It decides the
 MCU RAM addresses for RGB and M-key data (old layout before `0x0166` on 1.x and
@@ -104,7 +112,9 @@ Host → controller: **HID output report**, zero-padded to 64 bytes.
 Controller → host: **HID input report**, 64 bytes, same shape with report ID
 `0x10` in byte 0 (bytes 1–3 = `00 00 3C`, byte 4 = reply command, then data).
 Linux ignores any packet that is not 64 bytes, or whose byte 0 is not `0x10`, or
-whose byte 3 is not `0x3C`. We do the same.
+whose byte 3 is not `0x3C`. We are slightly stricter: we also require bytes 1–2
+to be `00`, as the reply format above says. If a real reply ever fails only that
+check, the read fails (safe) and this rule is revisited.
 
 ## Commands
 
@@ -125,17 +135,17 @@ HC (command values only).
 `0F 00 00 3C 24 <mode> <mkeys_function>` + 57 × `00`.
 
 - Mode byte: `0x01` XInput, `0x02` DInput, `0x04` Desktop. Linux, HC and hhd
-  agree on these three.
+  agree on these three. We only send `0x01` and `0x04` (see "Scope").
 - M-key function byte: **always send back the value just read with `0x26`**.
   The sources disagree on what the values mean (Linux: 0 macro, 1 disabled,
   2 combo; HC: 0 macro, 1 combination; hhd always sends 0). Linux does exactly
   this: it keeps the last value the controller reported.
 - **If the read fails, the switch is aborted.** A read fails when no `0x27`
   reply arrives within 25 ms, or when the reply fails the checks in "Packet
-  format", or when the mode byte is not `0x01`, `0x02` or `0x04`. There is no
+  format", or when the mode byte is not `0x01` or `0x04`. There is no
   default M-key value: any default would be one the sources disagree on.
-- The controller drops off USB and comes back (on our Claw, XInput ↔ Desktop
-  keeps `PID_1901`). A
+- The sources say the controller drops off USB and comes back. On our Claw it
+  keeps `PID_1901`, and the reconnect is not always seen (see "Device"). A
   plain ACK may or may not arrive first, so Linux does not wait for one. The
   only reply it handles is a short "orphan" ACK, with a 25 ms grace period
   before the next command. **(to confirm on the Claw, phase 3)**
