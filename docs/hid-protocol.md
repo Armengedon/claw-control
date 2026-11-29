@@ -206,7 +206,7 @@ not one we use is not skipped: the read fails at once.
 **Verification (skill `verify-hid`), 2026-11-29: VERIFIED** (Linux, hhd, HC).
 Our two packets, with the M-key byte `0x00` measured in phase 2:
 
-| Byte | Ours (→ gamepad / → Desktop) | Linux L570, L656-L678 | hhd L38, L41 | HC L482-L502 | Meaning |
+| Byte | Ours (→ gamepad / → Desktop) | Linux `hid-msi.c` L570, L656-L678 | hhd L38, L41 | HC L482-L502 | Meaning |
 |---|---|---|---|---|---|
 | 0 | `0F` | `CLAW_OUTPUT_REPORT_ID` = `0x0f` | `0x0F` | `15` | Output report ID |
 | 1 | `00` | `0` | `0x00` | `0` | Fixed |

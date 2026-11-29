@@ -11,6 +11,7 @@
 //! Step 2 takes the read as a closure because the caller reopens the channel
 //! for every read (the device may have re-enumerated in between).
 
+use std::fmt;
 use std::time::{Duration, Instant};
 
 use crate::ControllerMode;
@@ -40,6 +41,20 @@ pub enum SwitchError<E> {
     /// controller: confirm by reading the mode, never by resending blindly.
     Send(E),
 }
+
+impl<E: fmt::Display> fmt::Display for SwitchError<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Read(e) => write!(f, "switch aborted, nothing sent: {e}"),
+            Self::Send(e) => write!(
+                f,
+                "SWITCH_MODE write failed (it may still have arrived): {e}"
+            ),
+        }
+    }
+}
+
+impl<E: fmt::Debug + fmt::Display> std::error::Error for SwitchError<E> {}
 
 /// Reads the mode and, if it differs from `target`, sends SWITCH_MODE once.
 pub fn send_switch<C: ConfigChannel>(
@@ -203,6 +218,20 @@ mod tests {
     }
 
     #[test]
+    fn switch_errors_have_readable_messages() {
+        let e: SwitchError<&str> = SwitchError::Read(ReadModeError::Timeout);
+        assert_eq!(
+            e.to_string(),
+            "switch aborted, nothing sent: no mode reply within 25 ms"
+        );
+        let e: SwitchError<&str> = SwitchError::Send("busy");
+        assert_eq!(
+            e.to_string(),
+            "SWITCH_MODE write failed (it may still have arrived): busy"
+        );
+    }
+
+    #[test]
     fn a_failed_switch_write_is_reported_as_send() {
         let mut ch = one_reply(0x01, 0x00);
         ch.fail_second_send = true;
@@ -214,7 +243,9 @@ mod tests {
 
     // --- confirm_mode ------------------------------------------------------
 
-    /// Fake time: `sleep` advances it, reads take no time.
+    /// Fake time: `sleep` advances it, reads take no time. `Cell` lets both
+    /// closures (`now` and `sleep`) change `offset` through a shared `&self`:
+    /// "interior mutability", since two closures cannot both hold `&mut`.
     struct FakeTime {
         start: Instant,
         offset: Cell<Duration>,
