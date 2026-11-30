@@ -40,7 +40,16 @@ enum UiEvent {
     Mode(Option<ControllerMode>),
 }
 
+/// Set once at startup: true if the Start-menu shortcut carrying our app id
+/// is in place, so toasts can use "Claw Control" as sender.
+static OWN_TOAST_SENDER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 fn main() {
+    // Per-user only (%APPDATA% shortcuts, HKCU). Failures are not fatal.
+    let _ = claw_platform::settings::migrate_from_run_key();
+    let shortcut_ok = claw_platform::settings::ensure_start_menu_shortcut().is_ok();
+    OWN_TOAST_SENDER.store(shortcut_ok, std::sync::atomic::Ordering::Relaxed);
+
     let event_loop = EventLoop::<UiEvent>::with_user_event()
         .build()
         .expect("cannot start the event loop");
@@ -115,7 +124,8 @@ fn read_mode() -> Option<ControllerMode> {
 fn notify(event: &NoticeEvent) {
     let (title, body) = notice_text(event);
     // A missing notice must never stop the app.
-    let _ = claw_platform::notice::show_notice(&title, &body);
+    let own = OWN_TOAST_SENDER.load(std::sync::atomic::Ordering::Relaxed);
+    let _ = claw_platform::notice::show_notice(&title, &body, own);
 }
 
 /// Menu entries we react to.

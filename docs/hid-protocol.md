@@ -177,6 +177,13 @@ commit `8991541`):
   every toast**, because an unpackaged app also needs a Start-menu shortcut
   carrying the id, and creating one needs `unsafe` COM. So v0.2.1 reverts to
   the default sender: the toasts show again, labelled "Windows PowerShell".
+  v0.2.2 adds a per-user Start-menu shortcut carrying the id (built in pure
+  Rust, `crates/core/src/shortcut.rs`), and uses the id only when that
+  shortcut is in place.
+- "Start with Windows" (v0.2.0, `HKCU…Run` value) did not start the app
+  after a reboot. The Claw's Run key is owned by SYSTEM, and Explorer ran
+  nothing from it at sign-in (Shell-Core log). v0.2.2 uses a Startup-folder
+  shortcut instead and migrates the old value.
 - Not tested: the toast during a full-screen game.
 
 ## Packet format
