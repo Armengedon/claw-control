@@ -31,8 +31,11 @@ fn main() -> ExitCode {
         ["switch", "gamepad"] => switch_test(ControllerMode::XInput),
         ["switch", "desktop"] => switch_test(ControllerMode::Desktop),
         ["buttons"] => buttons_test(),
+        ["shortcut", path] => shortcut_test(path),
         _ => {
-            println!("usage: claw-probe [switch gamepad|switch desktop|buttons]");
+            println!(
+                "usage: claw-probe [switch gamepad|switch desktop|buttons|shortcut <file.lnk>]"
+            );
             false
         }
     };
@@ -179,6 +182,21 @@ fn buttons_test() -> bool {
         Ok(()) => true,
         Err(e) => {
             println!("FAILED to listen for MSI_Event: {e}");
+            false
+        }
+    }
+}
+
+/// Writes a Claw Control shortcut (with its AppUserModelID) at `path`, so it
+/// can be inspected without touching the real Start menu or Startup folder.
+fn shortcut_test(path: &str) -> bool {
+    match claw_platform::settings::write_shortcut_at(std::path::Path::new(path)) {
+        Ok(()) => {
+            println!("wrote {path}");
+            true
+        }
+        Err(e) => {
+            println!("FAILED to write {path}: {e}");
             false
         }
     }
