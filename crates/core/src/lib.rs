@@ -10,6 +10,7 @@ pub mod device;
 pub mod mode;
 pub mod notice;
 pub mod protocol;
+pub mod rgb;
 pub mod settings;
 pub mod shortcut;
 pub mod switch;

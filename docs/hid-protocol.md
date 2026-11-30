@@ -309,6 +309,46 @@ decision by the user:
 | `0x2C`, `0x2F`, `0xE0`, `0xFD` | Feature state, motion, RGB control, calibration | Not studied; not needed |
 | `0x21` | WRITE_PROFILE_DATA | MCU RAM writes for RGB and M keys. Studied separately in phase 3 (lights), with its own byte-by-byte check |
 
+## RGB lights (WRITE_PROFILE_DATA 0x21)
+
+Static color, RAM only. Built by `crates/core/src/rgb.rs`. Not wired into the
+app and never sent to hardware yet. SYNC_TO_ROM (`0x22`) is not used: it likely
+writes flash.
+
+| Byte(s) | Value | Meaning |
+|---|---|---|
+| 0 | `0F` | Output report ID |
+| 1-2 | `00 00` | Header |
+| 3 | `3C` | Header tail |
+| 4 | `21` | WRITE_PROFILE_DATA |
+| 5 | `01` | Profile |
+| 6-7 | `02 4A` new / `01 FA` old | RAM address, big-endian |
+| 8 | `20` | Probably write length (Linux sends `24`; see open questions) |
+| 9 | `00` | |
+| 10 | `01` | Frame count |
+| 11 | `09` | Effect/frame byte |
+| 12 | `03` | Speed |
+| 13 | `00`-`64` | Brightness, clamped 0..=100 |
+| 14-40 | `RR GG BB` x9 | Zones 0-8 |
+| 41-63 | `00` | Zero |
+
+Layout from bcdDevice: new if major 1 and minor >= `0x66`, major 2 and minor
+>= `0x17`, or major >= 3; otherwise old. Our Claw is bcdDevice `0x0230`, so the
+new layout applies. Off = brightness 0 and all colors 0. Reply: generic ACK
+`10 00 00 3C 06`.
+
+Sources:
+
+- Linux `drivers/hid/hid-msi.c` @4dd10fbb: L274-275, L313-322, L1262-1303, L1796-1823
+- hhd `src/hhd/device/claw/base.py` @1f21679f: L65-77, L124-146, L162-173, L224-232
+- HandheldCompanion `ClawA1M.cs` @51ede17c: L153-166, L716-755
+
+Open questions:
+
+- Byte 8 is `0x20` in HHD and HC but `0x24` in Linux.
+- Whether colors persist (or survive sleep/reboot) without `0x22`.
+- Zone map: zones 0-3 = right ring, 4-7 = left ring, 8 = buttons, per HC only.
+
 ## MSI button (WMI, listen only)
 
 The MSI and Quick Settings buttons are not read over HID. According to HC
