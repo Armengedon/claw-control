@@ -32,22 +32,36 @@ fn shortcut_in(relative: &str) -> io::Result<PathBuf> {
 }
 
 /// Writes a shortcut to this executable at `path`, carrying [`APP_ID`].
+///
+/// Written to a temporary file next to it and then renamed into place, so a
+/// crash never leaves a half-written shortcut in the Start menu or Startup
+/// folder.
 fn write_shortcut(path: &Path) -> io::Result<()> {
     let exe = std::env::current_exe()?;
-    let mut link = mslnk::ShellLink::new(&exe).map_err(io::Error::other)?;
-    if let Some(dir) = exe.parent() {
-        link.set_working_dir(Some(dir.to_string_lossy().into_owned()));
+    // mslnk panics on paths that are not valid Unicode: refuse them first.
+    let exe_str = exe
+        .to_str()
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "exe path is not Unicode"))?;
+    let mut link = mslnk::ShellLink::new(exe_str).map_err(io::Error::other)?;
+    if let Some(dir) = exe.parent().and_then(Path::to_str) {
+        link.set_working_dir(Some(dir.to_owned()));
     }
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    link.create_lnk(path).map_err(io::Error::other)?;
+    let tmp = path.with_extension("lnk.tmp");
+    let tmp_str = tmp
+        .to_str()
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "path is not Unicode"))?;
+    link.create_lnk(tmp_str).map_err(io::Error::other)?;
     // mslnk stops after the strings; append the property block with the app
     // id and the terminal block (see claw_core::shortcut).
     OpenOptions::new()
         .append(true)
-        .open(path)?
-        .write_all(&app_id_extra_data(APP_ID))
+        .open(&tmp)?
+        .write_all(&app_id_extra_data(APP_ID))?;
+    // On Windows, rename replaces an existing file.
+    fs::rename(&tmp, path)
 }
 
 /// Writes the same shortcut at any `path`, for `claw-probe shortcut` checks.
@@ -55,16 +69,32 @@ pub fn write_shortcut_at(path: &Path) -> io::Result<()> {
     write_shortcut(path)
 }
 
-/// Creates or refreshes the Start-menu shortcut (it also points Windows at
-/// the current exe path if Claw Control was moved). Returns `Ok(())` only if
-/// the shortcut is in place, which is what lets toasts use [`APP_ID`].
-pub fn ensure_start_menu_shortcut() -> io::Result<()> {
-    write_shortcut(&shortcut_in(START_MENU_DIR)?)
+/// Creates or refreshes the Start-menu shortcut (refreshing also follows the
+/// exe if Claw Control was moved).
+///
+/// Returns `Ok(true)` only if the shortcut **already existed** before this
+/// start and was refreshed. Only then may toasts use [`APP_ID`]: a shortcut
+/// created just now may not be indexed by Windows yet, and a toast with an id
+/// Windows does not know is dropped silently (v0.2.0 on the Claw).
+pub fn ensure_start_menu_shortcut() -> io::Result<bool> {
+    let path = shortcut_in(START_MENU_DIR)?;
+    let existed = path.exists();
+    write_shortcut(&path)?;
+    Ok(existed)
 }
 
 /// True if Windows will start Claw Control at sign-in.
 pub fn autostart_enabled() -> io::Result<bool> {
     Ok(shortcut_in(STARTUP_DIR)?.exists())
+}
+
+/// If autostart is on, rewrites the Startup shortcut so it points at the
+/// current exe (in case Claw Control was moved).
+pub fn refresh_autostart() -> io::Result<()> {
+    if autostart_enabled()? {
+        set_autostart(true)?;
+    }
+    Ok(())
 }
 
 /// Turns "start with Windows" on (a Startup-folder shortcut to this exe) or off.
@@ -82,19 +112,25 @@ pub fn set_autostart(enabled: bool) -> io::Result<()> {
 
 /// If v0.2.0 left its `HKCU\…\Run` value, removes it and, since the user had
 /// asked for autostart, creates the Startup-folder shortcut instead.
+///
+/// The key is read with read access only, because on the Claw it is owned by
+/// SYSTEM and write access may be refused. The shortcut is created first;
+/// deleting the old value is a separate step that may fail without undoing it.
 pub fn migrate_from_run_key() -> io::Result<()> {
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    let run = match hkcu.open_subkey_with_flags(RUN_KEY, KEY_READ | KEY_SET_VALUE) {
+    let run = match hkcu.open_subkey_with_flags(RUN_KEY, KEY_READ) {
         Ok(key) => key,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(()),
         Err(e) => return Err(e),
     };
     match run.get_raw_value(DISPLAY_NAME) {
-        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(e),
-        Ok(_) => {
-            set_autostart(true)?;
-            run.delete_value(DISPLAY_NAME)
-        }
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e),
+        Ok(_) => set_autostart(true)?,
     }
+    // Best effort: a leftover value is harmless (Windows skips it anyway).
+    if let Ok(writable) = hkcu.open_subkey_with_flags(RUN_KEY, KEY_SET_VALUE) {
+        let _ = writable.delete_value(DISPLAY_NAME);
+    }
+    Ok(())
 }

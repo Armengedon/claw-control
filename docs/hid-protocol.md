@@ -366,6 +366,24 @@ Each was read at the commit shown. Studied only, nothing copied.
 | Handheld Companion (Valkirie) | `HandheldCompanion/Devices/MSI/ClawA1M.cs` | `51ede17c` (2026-09-24) | CC BY-NC-SA 4.0 (`LICENSE.md`) | Full command list, Windows HID usage page/usage per PID |
 | InputPlumber (ShadowBlip) | `src/drivers/msi_claw/*` | `ed1cbcbe` (2026-11-05) | GPL-3.0 | Gamepad input and rumble reports only; no config commands |
 
+### Windows shortcut format (not the controller)
+
+Used for the Claw Control shortcuts (`crates/core/src/shortcut.rs`), so toasts
+show "Claw Control" and autostart works. They are not related to the HID
+protocol.
+
+| Source | What | License / terms | What it provided |
+|---|---|---|---|
+| Microsoft [MS-SHLLINK] Shell Link Binary File Format, §2.5 ExtraData, §2.5.7 PropertyStoreDataBlock | Open Specification | Microsoft Open Specifications Promise | Block layout, signature `0xA0000009`, TerminalBlock |
+| Microsoft [MS-PROPSTORE] Property Store Binary File Format, §2.2 | Open Specification | Microsoft Open Specifications Promise | Serialized property storage, version `1SPS`, integer-name values |
+| Microsoft [MS-OLEPS] Object Linking and Embedding Property Set Data Structures, §2.7 UnicodeString, §2.15 TypedPropertyValue | Open Specification | Microsoft Open Specifications Promise | `VT_LPWSTR` (`0x001F`) and the string layout |
+| Windows SDK `propkey.h`, `PKEY_AppUserModel_ID` | Public header | Windows SDK license | Format id {9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3}, property id 5 |
+| [`mslnk`](https://crates.io/crates/mslnk) 0.1.8 | Rust crate (dependency, not copied) | MIT | Writes the shortcut header and strings |
+
+The bytes are written from the specs, not copied from other code. On the desktop
+PC, Windows read a generated shortcut back with `System.AppUserModel.ID =
+ClawControl.Tray` and the right target (2026-11-30).
+
 ### Where each fact is (permalinks at the commits above)
 
 Linux `hid-msi.c` (`L` = line):

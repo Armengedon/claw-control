@@ -47,8 +47,13 @@ static OWN_TOAST_SENDER: std::sync::atomic::AtomicBool = std::sync::atomic::Atom
 fn main() {
     // Per-user only (%APPDATA% shortcuts, HKCU). Failures are not fatal.
     let _ = claw_platform::settings::migrate_from_run_key();
-    let shortcut_ok = claw_platform::settings::ensure_start_menu_shortcut().is_ok();
-    OWN_TOAST_SENDER.store(shortcut_ok, std::sync::atomic::Ordering::Relaxed);
+    let _ = claw_platform::settings::refresh_autostart();
+    // Our own toast sender only once the shortcut existed before this start.
+    let own_sender = matches!(
+        claw_platform::settings::ensure_start_menu_shortcut(),
+        Ok(true)
+    );
+    OWN_TOAST_SENDER.store(own_sender, std::sync::atomic::Ordering::Relaxed);
 
     let event_loop = EventLoop::<UiEvent>::with_user_event()
         .build()
