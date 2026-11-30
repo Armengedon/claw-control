@@ -323,7 +323,7 @@ writes flash.
 | 4 | `21` | WRITE_PROFILE_DATA |
 | 5 | `01` | Profile |
 | 6-7 | `02 4A` new / `01 FA` old | RAM address, big-endian |
-| 8 | `20` | Block (see open questions) |
+| 8 | `20` | Probably write length (Linux sends `24`; see open questions) |
 | 9 | `00` | |
 | 10 | `01` | Frame count |
 | 11 | `09` | Effect/frame byte |
@@ -348,6 +348,7 @@ Open questions:
 - Byte 8 is `0x20` in HHD and HC but `0x24` in Linux.
 - Whether colors persist (or survive sleep/reboot) without `0x22`.
 - Zone map: zones 0-3 = right ring, 4-7 = left ring, 8 = buttons, per HC only.
+
 ## MSI button (WMI, listen only)
 
 The MSI and Quick Settings buttons are not read over HID. According to HC

@@ -15,7 +15,8 @@ const CMD_WRITE_PROFILE_DATA: u8 = 0x21;
 const CMD_ACK: u8 = 0x06;
 const PROFILE: u8 = 0x01;
 /// Byte 8. HHD and HC send `0x20`; Linux sends `0x24` (open question).
-const RGB_BLOCK: u8 = 0x20;
+/// Probably a write-length field: HHD/HC send 0x20 ("write 31 bytes"); Linux sends 0x24. Unconfirmed.
+const WRITE_LEN: u8 = 0x20;
 const FRAME_COUNT: u8 = 0x01;
 const EFFECT_BYTE: u8 = 0x09;
 const SPEED: u8 = 0x03;
@@ -76,7 +77,7 @@ pub fn static_zones(layout: Layout, brightness: u8, zones: [Rgb; ZONES]) -> [u8;
         PROFILE,
         addr[0],
         addr[1],
-        RGB_BLOCK,
+        WRITE_LEN,
         0x00,
         FRAME_COUNT,
         EFFECT_BYTE,
@@ -144,6 +145,8 @@ mod tests {
             (0x0230, Layout::New),
             (0x0300, Layout::New),
             (0x0100, Layout::Old),
+            (0x0099, Layout::Old),
+            (0x0411, Layout::New),
         ];
         for (bcd, want) in cases {
             assert_eq!(Layout::from_bcd_device(bcd), want, "bcd {bcd:#06x}");
