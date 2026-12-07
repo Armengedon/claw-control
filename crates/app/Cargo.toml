@@ -9,7 +9,7 @@ license.workspace = true
 [dependencies]
 claw-core = { path = "../core" }
 claw-platform = { path = "../platform" }
-tray-icon = "0.27"
+tray-icon = "0.28"
 winit = "0.30"
 
 [lints]
